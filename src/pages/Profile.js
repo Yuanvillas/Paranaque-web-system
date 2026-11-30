@@ -1,9 +1,10 @@
 // src/pages/Profile.js
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import axios from "axios";
 import "../styles/profile.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { UserProfileContext } from "../layouts/UserLayout";
 import {
   faCamera,
   faEnvelope,
@@ -15,6 +16,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 
 const Profile = () => {
+  const { updateProfilePicture } = useContext(UserProfileContext);
   const [user, setUser] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [form, setForm] = useState({});
@@ -36,13 +38,14 @@ const Profile = () => {
         const res = await axios.get(`https://paranaque-web-system.onrender.com/api/auth/profile/${email}`);
         setUser(res.data);
         setForm(res.data);
+        updateProfilePicture(res.data.profilePicture || "");
       } catch (err) {
         console.error(err);
       }
     };
 
     if (email) fetchUser();
-  }, [email]);
+  }, [email, updateProfilePicture]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -152,6 +155,7 @@ const Profile = () => {
 
         setUser(res.data.user);
         setForm(res.data.user);
+        updateProfilePicture(res.data.user.profilePicture || imageBase64);
       } catch (error) {
         await Swal.fire({
           title: "Parañaledge",
