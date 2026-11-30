@@ -143,19 +143,25 @@ const NotificationBell = () => {
         className="bell-button"
         onClick={() => setIsOpen(!isOpen)}
         title="View your transactions"
+        aria-label={`View transactions${unreadCount > 0 ? `, ${unreadCount} new` : ""}`}
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
       >
         <FontAwesomeIcon icon={faBell} />
         {unreadCount > 0 && (
-          <span className="notification-badge">{unreadCount}</span>
+          <span className="notification-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
         )}
       </button>
 
       {isOpen && (
-        <div className="notification-dropdown">
+        <div className="notification-dropdown" role="dialog" aria-label="Recent transactions">
           <div className="notification-header">
-            <h3>Transactions</h3>
+            <div className="notification-heading-copy">
+              <span className="notification-eyebrow">Recent activity</span>
+              <h3>Transactions</h3>
+            </div>
             {unreadCount > 0 && (
-              <span className="unread-label">{unreadCount} new</span>
+              <span className="unread-label">{unreadCount > 99 ? "99+" : unreadCount} new</span>
             )}
           </div>
 
@@ -172,10 +178,10 @@ const NotificationBell = () => {
               <ul className="transaction-list">
                 {transactions.map((transaction, idx) => (
                   <li
-                    key={idx}
+                    key={transaction._id || `${transaction.createdAt}-${idx}`}
                     className="notification-item"
                     style={{
-                      borderLeftColor: getStatusColor(transaction.status),
+                      "--notification-status": getStatusColor(transaction.status),
                       cursor: "pointer"
                     }}
                     onClick={() => {
@@ -187,20 +193,14 @@ const NotificationBell = () => {
                       <p className="message-text">
                         {getTransactionMessage(transaction)}
                       </p>
-                      <span
-                        className="status-badge"
-                        style={{
-                          backgroundColor: getStatusColor(
-                            transaction.status
-                          ),
-                        }}
-                      >
+                      <span className="status-badge">
                         {transaction.status}
                       </span>
                       <button
                         className="notification-delete-btn"
                         onClick={(e) => dismissNotification(e, transaction._id, idx)}
                         title="Dismiss notification"
+                        aria-label="Dismiss notification"
                       >
                         ✕
                       </button>
