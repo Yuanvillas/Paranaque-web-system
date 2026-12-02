@@ -1,7 +1,7 @@
 // src/pages/UserHome.js
 import React, { useEffect, useState, useContext, useCallback } from "react";
 import Swal from "sweetalert2";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { SearchContext } from "../layouts/UserLayout";
 import OverdueModal from "../components/OverdueModal";
 import axios from "axios";
@@ -45,8 +45,6 @@ const BookCover = ({ src, alt, compact = false }) => {
 };
 
 const UserHome = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
   const [books, setBooks] = useState([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -578,16 +576,6 @@ const UserHome = () => {
     setSelectedBook(null);
     setReserveDate("");
   };
-
-  useEffect(() => {
-    const bookToOpen = location.state && location.state.bookToOpen;
-    if (!bookToOpen) return;
-
-    setSelectedBook(bookToOpen);
-    setReserveDate("");
-    setShowModal(true);
-    navigate(location.pathname, { replace: true, state: null });
-  }, [location.key, location.pathname, location.state, navigate]);
 
   const filteredBooks = books.filter((book) => {
     const avail = book.availableStock ?? book.available ?? book.stock ?? 0;

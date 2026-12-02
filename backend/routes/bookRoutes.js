@@ -2414,20 +2414,4 @@ router.post('/admin/process-holds/:bookId', async (req, res) => {
   }
 });
 
-router.get('/:id', async (req, res) => {
-  try {
-    const book = await Book.findById(req.params.id);
-    if (!book) {
-      return res.status(404).json({ message: 'Book not found' });
-    }
-
-    const bookData = book.toObject();
-    bookData.image = getFullImageUrl(bookData.image);
-    res.json({ book: bookData });
-  } catch (err) {
-    console.error('Error fetching book details:', err);
-    res.status(500).json({ message: 'Failed to fetch book details' });
-  }
-});
-
 module.exports = router;
