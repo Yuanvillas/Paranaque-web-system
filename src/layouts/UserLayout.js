@@ -1,5 +1,5 @@
 // src/components/UserLayout.js
-import React, { useState, createContext } from "react";
+import React, { useCallback, useEffect, useState, createContext } from "react";
 import { Outlet, Link, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Swal from "sweetalert2";
@@ -23,10 +23,57 @@ import { clearAuthData } from "../utils/authHelper";
 
 // Create context
 export const SearchContext = createContext();
+export const UserProfileContext = createContext();
 
 const UserLayout = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
+  const [profilePicture, setProfilePicture] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null")?.profilePicture || "";
+    } catch {
+      return "";
+    }
+  });
+  const [profilePictureFailed, setProfilePictureFailed] = useState(false);
+
+  const updateProfilePicture = useCallback((picture) => {
+    const nextPicture = picture || "";
+    setProfilePicture(nextPicture);
+    setProfilePictureFailed(false);
+
+    try {
+      const storedUser = JSON.parse(localStorage.getItem("user") || "null");
+      if (storedUser && typeof storedUser === "object") {
+        localStorage.setItem("user", JSON.stringify({ ...storedUser, profilePicture: nextPicture }));
+      }
+    } catch (error) {
+      console.error("Could not update the saved profile photo:", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    const userEmail = localStorage.getItem("userEmail");
+    if (!userEmail) return undefined;
+
+    let isCurrent = true;
+    const loadProfilePicture = async () => {
+      try {
+        const response = await fetch(
+          `https://paranaque-web-system.onrender.com/api/auth/profile/${encodeURIComponent(userEmail)}`
+        );
+        if (!response.ok) return;
+
+        const profile = await response.json();
+        if (isCurrent) updateProfilePicture(profile.profilePicture || "");
+      } catch (error) {
+        console.error("Could not load the profile photo:", error);
+      }
+    };
+
+    loadProfilePicture();
+    return () => { isCurrent = false; };
+  }, [updateProfilePicture]);
 
   const handleLogout = async () => {
     // Show confirmation dialog
@@ -69,7 +116,8 @@ const UserLayout = () => {
   };
 
   return (
-    <SearchContext.Provider value={searchTerm}>
+    <UserProfileContext.Provider value={{ updateProfilePicture }}>
+      <SearchContext.Provider value={searchTerm}>
       <div className="dashboard">
         <aside className="sidebar">
           <div className="logo2">
@@ -112,8 +160,17 @@ const UserLayout = () => {
             </div>
             <div className="header-actions">
               <NotificationBell />
-              <Link to="/user-home/profile" className="profile-link">
-                <FontAwesomeIcon icon={faUser} />
+              <Link to="/user-home/profile" className="profile-link" aria-label="Go to your profile" title="Your profile">
+                {profilePicture && !profilePictureFailed ? (
+                  <img
+                    src={profilePicture}
+                    alt=""
+                    className="profile-link-avatar"
+                    onError={() => setProfilePictureFailed(true)}
+                  />
+                ) : (
+                  <FontAwesomeIcon icon={faUser} />
+                )}
               </Link>
             </div>
           </header>
@@ -125,7 +182,8 @@ const UserLayout = () => {
 
         <ChatPopup />
       </div>
-    </SearchContext.Provider>
+      </SearchContext.Provider>
+    </UserProfileContext.Provider>
   );
 };
 

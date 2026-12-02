@@ -1,12 +1,22 @@
 // src/pages/Profile.js
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import axios from "axios";
-import "../styles/mini-bs.css"
+import "../styles/profile.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCamera } from "@fortawesome/free-solid-svg-icons";
+import { UserProfileContext } from "../layouts/UserLayout";
+import {
+  faCamera,
+  faEnvelope,
+  faKey,
+  faLocationDot,
+  faPen,
+  faPhone,
+  faShieldHalved,
+} from "@fortawesome/free-solid-svg-icons";
 
 const Profile = () => {
+  const { updateProfilePicture } = useContext(UserProfileContext);
   const [user, setUser] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [form, setForm] = useState({});
@@ -28,13 +38,14 @@ const Profile = () => {
         const res = await axios.get(`https://paranaque-web-system.onrender.com/api/auth/profile/${email}`);
         setUser(res.data);
         setForm(res.data);
+        updateProfilePicture(res.data.profilePicture || "");
       } catch (err) {
         console.error(err);
       }
     };
 
     if (email) fetchUser();
-  }, [email]);
+  }, [email, updateProfilePicture]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -98,6 +109,7 @@ const Profile = () => {
         newPassword: "",
         confirmNewPassword: "",
       });
+      setPasswordError("");
       setShowPasswordForm(false);
     } catch (err) {
       await Swal.fire({
@@ -143,6 +155,7 @@ const Profile = () => {
 
         setUser(res.data.user);
         setForm(res.data.user);
+        updateProfilePicture(res.data.user.profilePicture || imageBase64);
       } catch (error) {
         await Swal.fire({
           title: "Parañaledge",
@@ -158,139 +171,188 @@ const Profile = () => {
     reader.readAsDataURL(file);
   };
 
-  if (!user) return <div>Loading...</div>;
-  console.log(user);
-  return (
-    <div className="profile-container">
-      <div className="profile-card">
-        <div style={{ position: 'relative', display: 'inline-block' }}>
-          {user.profilePicture ? (
-            <img 
-              src={user.profilePicture} 
-              alt="User Avatar" 
-              className="profile-avatar"
-              style={{ width: '150px', height: '150px', borderRadius: '50%', objectFit: 'cover' }}
-              onError={(e) => {
-                e.target.style.display = 'none';
-                document.getElementById('placeholder-avatar')?.style.removeProperty('display');
-              }}
-            />
-          ) : null}
-          <div 
-            id="placeholder-avatar"
-            style={{
-              width: '150px', 
-              height: '150px', 
-              borderRadius: '50%', 
-              backgroundColor: '#e0e0e0',
-              display: user.profilePicture ? 'none' : 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '60px',
-              color: '#999'
-            }}
-          >
-            {user.firstName?.[0]?.toUpperCase()}{user.lastName?.[0]?.toUpperCase()}
-          </div>
-          <label
-            htmlFor="avatar-upload"
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              right: 0,
-              backgroundColor: '#1dbf73',
-              color: 'white',
-              borderRadius: '50%',
-              width: '35px',
-              height: '35px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              fontSize: '18px',
-              border: '2px solid white'
-            }}
-          >
-            <FontAwesomeIcon icon={faCamera} />
-          </label>
-          <input
-            id="avatar-upload"
-            type="file"
-            accept="image/*"
-            onChange={handlePictureUpload}
-            disabled={uploadingPicture}
-            style={{ display: 'none' }}
-          />
-        </div>
-
-        {editMode ? (
-          <div className="d-flex flex-column gap-2" style={{width: '300px'}}>
-            <input className="form-input" type="text" name="firstName" value={form.firstName} onChange={handleChange} placeholder="First Name" />
-            <input className="form-input" type="text" name="lastName" value={form.lastName} onChange={handleChange} placeholder="Last Name" />
-            <input className="form-input" type="text" name="email" value={form.email} onChange={handleChange} placeholder="Email" />
-            <input className="form-input" type="text" name="contactNumber" value={form.contactNumber} onChange={handleChange} placeholder="Contact Number" />
-            <input className="form-input" type="text" name="address" value={form.address} onChange={handleChange} placeholder="Address" />
-            <button className="btn orange-button" onClick={handleSave}>Save</button>
-            <button className="btn" onClick={() => setEditMode(false)}>Cancel</button>
-          </div>
-        ) : (
-          <>
-            <h2>{user.firstName} {user.lastName} {user.suffix}</h2>
-            <p><strong>Email:</strong> {user.email}</p>
-            <p><strong>Contact:</strong> {user.contactNumber}</p>
-            <p><strong>Address:</strong> {user.address}</p>
-            <button className="primary-button" onClick={() => setEditMode(true)}>Edit Profile</button>
-          </>
-        )}
-
-        <hr />
-        <button className="primary-button" onClick={() => {
-          setShowPasswordForm(!showPasswordForm);
-          if (showPasswordForm) {
-            setPasswordData({
-              currentPassword: "",
-              newPassword: "",
-              confirmNewPassword: "",
-            });
-          }
-        }}>
-          {showPasswordForm ? "Cancel Password Change" : "Change Password"}
-        </button>
-
-        {showPasswordForm && (
-          <div className="d-flex flex-column gap-2" style={{width: '300px'}}>
-            <input
-              className="form-input mt-3"
-              type="password"
-              placeholder="Current Password"
-              value={passwordData.currentPassword}
-              onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
-              autoComplete="new-password"
-            />
-            <input
-              className="form-input"
-              type="password"
-              placeholder="New Password"
-              value={passwordData.newPassword}
-              onChange={(e) => {
-                setPasswordData({ ...passwordData, newPassword: e.target.value });
-                setPasswordError(validatePassword(e.target.value));
-              }}
-              autoComplete="new-password"
-            />
-            {passwordError && <p style={{ color: "red", fontSize: "0.8rem" }}>{passwordError}</p>}
-            <input
-              className="form-input"
-              type="password"
-              placeholder="Confirm New Password"
-              value={passwordData.confirmNewPassword}
-              onChange={(e) => setPasswordData({ ...passwordData, confirmNewPassword: e.target.value })}
-              autoComplete="new-password"
-            />
-            <button className="orange-button" onClick={handlePasswordChange}>Update Password</button>
-          </div>
-        )}
+  if (!user) {
+    return (
+      <div className="profile-loading" role="status">
+        <span className="profile-loading-spinner" />
+        <span>Loading your profile...</span>
       </div>
+    );
+  }
+
+  const fullName = [user.firstName, user.lastName, user.suffix]
+    .filter(Boolean)
+    .join(" ");
+  const initials = `${user.firstName?.[0] || ""}${user.lastName?.[0] || ""}`.toUpperCase() || "U";
+
+  return (
+    <div className="profile-page">
+      <div className="profile-page-heading">
+        <div>
+          <p className="profile-eyebrow">ACCOUNT</p>
+          <h1>Profile &amp; settings</h1>
+          <p className="profile-heading-copy">Manage your personal information and account security.</p>
+        </div>
+        <span className="profile-privacy-badge">
+          <FontAwesomeIcon icon={faShieldHalved} /> Your account
+        </span>
+      </div>
+
+      <section className="profile-panel" aria-label="Profile and account settings">
+        <header className="profile-hero">
+          <div className="profile-hero-decoration profile-hero-decoration-one" />
+          <div className="profile-hero-decoration profile-hero-decoration-two" />
+          <div className="profile-identity">
+            <div className="profile-avatar-wrap">
+              <div className="profile-avatar-fallback" aria-hidden="true">{initials}</div>
+              {user.profilePicture && (
+                <img
+                  src={user.profilePicture}
+                  alt={`${fullName || "User"} profile`}
+                  className="profile-avatar"
+                  onError={(event) => { event.currentTarget.style.display = "none"; }}
+                />
+              )}
+              <label className="profile-avatar-upload" htmlFor="avatar-upload" title="Update profile photo">
+                <FontAwesomeIcon icon={faCamera} />
+                <span className="sr-only">Update profile photo</span>
+              </label>
+              <input
+                id="avatar-upload"
+                type="file"
+                accept="image/*"
+                onChange={handlePictureUpload}
+                disabled={uploadingPicture}
+                className="sr-only"
+              />
+            </div>
+            <div className="profile-identity-copy">
+              <span className="profile-member-label">LIBRARY MEMBER</span>
+              <h2>{fullName || "Your profile"}</h2>
+              <p>Keep your contact details up to date.</p>
+            </div>
+          </div>
+          {uploadingPicture && <span className="profile-upload-status">Uploading photo…</span>}
+        </header>
+
+        <div className="profile-content-grid">
+          <section className="profile-section-card profile-details-card">
+            <div className="profile-card-heading">
+              <div>
+                <p className="profile-eyebrow">YOUR DETAILS</p>
+                <h3>Personal information</h3>
+              </div>
+              {!editMode && (
+                <button className="profile-button profile-button-secondary" onClick={() => setEditMode(true)}>
+                  <FontAwesomeIcon icon={faPen} /> Edit profile
+                </button>
+              )}
+            </div>
+
+            {editMode ? (
+              <form className="profile-form" onSubmit={(event) => { event.preventDefault(); handleSave(); }}>
+                <div className="profile-form-grid">
+                  <label className="profile-field">
+                    <span>First name</span>
+                    <input type="text" name="firstName" value={form.firstName || ""} onChange={handleChange} autoComplete="given-name" />
+                  </label>
+                  <label className="profile-field">
+                    <span>Last name</span>
+                    <input type="text" name="lastName" value={form.lastName || ""} onChange={handleChange} autoComplete="family-name" />
+                  </label>
+                  <label className="profile-field profile-field-wide">
+                    <span>Email address</span>
+                    <input type="email" name="email" value={form.email || ""} onChange={handleChange} autoComplete="email" />
+                  </label>
+                  <label className="profile-field">
+                    <span>Contact number</span>
+                    <input type="tel" name="contactNumber" value={form.contactNumber || ""} onChange={handleChange} autoComplete="tel" />
+                  </label>
+                  <label className="profile-field profile-field-wide">
+                    <span>Address</span>
+                    <input type="text" name="address" value={form.address || ""} onChange={handleChange} autoComplete="street-address" />
+                  </label>
+                </div>
+                <div className="profile-form-actions">
+                  <button className="profile-button profile-button-primary" type="submit">Save changes</button>
+                  <button className="profile-button profile-button-quiet" type="button" onClick={() => { setForm(user); setEditMode(false); }}>Cancel</button>
+                </div>
+              </form>
+            ) : (
+              <div className="profile-detail-list">
+                <div className="profile-detail-row">
+                  <span className="profile-detail-icon"><FontAwesomeIcon icon={faEnvelope} /></span>
+                  <div><span className="profile-detail-label">Email address</span><span className="profile-detail-value">{user.email || "Not provided"}</span></div>
+                </div>
+                <div className="profile-detail-row">
+                  <span className="profile-detail-icon"><FontAwesomeIcon icon={faPhone} /></span>
+                  <div><span className="profile-detail-label">Contact number</span><span className="profile-detail-value">{user.contactNumber || "Not provided"}</span></div>
+                </div>
+                <div className="profile-detail-row">
+                  <span className="profile-detail-icon"><FontAwesomeIcon icon={faLocationDot} /></span>
+                  <div><span className="profile-detail-label">Home address</span><span className="profile-detail-value">{user.address || "Not provided"}</span></div>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="profile-section-card profile-security-card">
+            <div className="profile-security-icon"><FontAwesomeIcon icon={faShieldHalved} /></div>
+            <p className="profile-eyebrow">ACCOUNT SECURITY</p>
+            <h3>Password</h3>
+            <p className="profile-security-copy">Choose a strong password to help keep your library account secure.</p>
+
+            {!showPasswordForm ? (
+              <button className="profile-button profile-button-primary profile-password-toggle" onClick={() => setShowPasswordForm(true)}>
+                <FontAwesomeIcon icon={faKey} /> Change password
+              </button>
+            ) : (
+              <form className="profile-form profile-password-form" onSubmit={(event) => { event.preventDefault(); handlePasswordChange(); }}>
+                <label className="profile-field">
+                  <span>Current password</span>
+                  <input
+                    type="password"
+                    value={passwordData.currentPassword}
+                    onChange={(event) => setPasswordData({ ...passwordData, currentPassword: event.target.value })}
+                    autoComplete="current-password"
+                  />
+                </label>
+                <label className="profile-field">
+                  <span>New password</span>
+                  <input
+                    type="password"
+                    value={passwordData.newPassword}
+                    onChange={(event) => {
+                      setPasswordData({ ...passwordData, newPassword: event.target.value });
+                      setPasswordError(validatePassword(event.target.value));
+                    }}
+                    autoComplete="new-password"
+                    aria-invalid={Boolean(passwordError)}
+                  />
+                </label>
+                {passwordError && <p className="profile-password-error" role="alert">{passwordError}</p>}
+                <label className="profile-field">
+                  <span>Confirm new password</span>
+                  <input
+                    type="password"
+                    value={passwordData.confirmNewPassword}
+                    onChange={(event) => setPasswordData({ ...passwordData, confirmNewPassword: event.target.value })}
+                    autoComplete="new-password"
+                  />
+                </label>
+                <div className="profile-form-actions profile-form-actions-stacked">
+                  <button className="profile-button profile-button-primary" type="submit">Update password</button>
+                  <button className="profile-button profile-button-quiet" type="button" onClick={() => {
+                    setShowPasswordForm(false);
+                    setPasswordError("");
+                    setPasswordData({ currentPassword: "", newPassword: "", confirmNewPassword: "" });
+                  }}>Cancel</button>
+                </div>
+              </form>
+            )}
+          </section>
+        </div>
+      </section>
     </div>
   );
 };
