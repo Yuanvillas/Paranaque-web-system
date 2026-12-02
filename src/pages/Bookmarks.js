@@ -9,6 +9,7 @@ const Bookmarks = () => {
   const [bookmarks, setBookmarks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [selectedBook, setSelectedBook] = useState(null);
   const userEmail = localStorage.getItem("userEmail");
 
   const loadBookmarks = useCallback(async () => {
@@ -47,6 +48,17 @@ const Bookmarks = () => {
   useEffect(() => {
     loadBookmarks();
   }, [loadBookmarks]);
+
+  useEffect(() => {
+    if (!selectedBook) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setSelectedBook(null);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedBook]);
 
   const removeBookmark = async (bookId) => {
     try {
@@ -165,36 +177,44 @@ const Bookmarks = () => {
             <div className="bookmarks-grid">
               {bookmarks.map((bookmark) => (
                 <div key={bookmark.book_id._id} className="bookmark-card">
-                  <div className="book-cover">
-                    {bookmark.book_id.image ? (
-                      <img src={bookmark.book_id.image} alt={bookmark.book_id.title} />
-                    ) : (
-                      <div className="no-cover">
-                        <FontAwesomeIcon icon={faBook} />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="book-details">
-                    <h3>{bookmark.book_id.title}</h3>
-                    <p className="author">{bookmark.book_id.author || "Unknown Author"}</p>
-                    <p className="category">{bookmark.book_id.category || "Unknown Category"}</p>
-
-                    <div className="book-info">
-                      {bookmark.book_id.year && (
-                        <span className="year">{bookmark.book_id.year}</span>
-                      )}
-                      {bookmark.book_id.bookisbn && (
-                        <span className="isbn">ISBN: {bookmark.book_id.bookisbn}</span>
+                  <button
+                    className="bookmark-card-details-trigger"
+                    type="button"
+                    onClick={() => setSelectedBook(bookmark.book_id)}
+                    aria-label={`View details for ${bookmark.book_id.title}`}
+                  >
+                    <div className="book-cover">
+                      {bookmark.book_id.image ? (
+                        <img src={bookmark.book_id.image} alt="" />
+                      ) : (
+                        <div className="no-cover">
+                          <FontAwesomeIcon icon={faBook} />
+                        </div>
                       )}
                     </div>
 
-                    <p className="description">
-                      {typeof bookmark.book_id.description === "string" && bookmark.book_id.description
-                        ? `${bookmark.book_id.description.substring(0, 100)}...`
-                        : "No description available"}
-                    </p>
-                  </div>
+                    <div className="book-details">
+                      <h3>{bookmark.book_id.title}</h3>
+                      <p className="author">{bookmark.book_id.author || "Unknown Author"}</p>
+                      <p className="category">{bookmark.book_id.category || "Unknown Category"}</p>
+
+                      <div className="book-info">
+                        {bookmark.book_id.year && (
+                          <span className="year">{bookmark.book_id.year}</span>
+                        )}
+                        {bookmark.book_id.bookisbn && (
+                          <span className="isbn">ISBN: {bookmark.book_id.bookisbn}</span>
+                        )}
+                      </div>
+
+                      <p className="description">
+                        {typeof bookmark.book_id.description === "string" && bookmark.book_id.description
+                          ? `${bookmark.book_id.description.substring(0, 100)}...`
+                          : "No description available"}
+                      </p>
+                      <span className="bookmark-details-hint">Click to view full details</span>
+                    </div>
+                  </button>
 
                   <div className="card-actions">
                     <button
@@ -211,6 +231,80 @@ const Bookmarks = () => {
           </>
         )}
       </div>
+
+      {selectedBook && (
+        <div
+          className="bookmark-detail-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelectedBook(null);
+          }}
+        >
+          <section
+            className="bookmark-detail-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bookmark-detail-title"
+          >
+            <button
+              className="bookmark-detail-close"
+              type="button"
+              onClick={() => setSelectedBook(null)}
+              aria-label="Close book details"
+            >
+              ×
+            </button>
+
+            <header className="bookmark-detail-header">
+              <div className="bookmark-detail-cover">
+                {selectedBook.image ? (
+                  <img src={selectedBook.image} alt={`${selectedBook.title} cover`} />
+                ) : (
+                  <FontAwesomeIcon icon={faBook} aria-hidden="true" />
+                )}
+              </div>
+              <div className="bookmark-detail-heading">
+                <span>BOOK DETAILS</span>
+                <h2 id="bookmark-detail-title">{selectedBook.title}</h2>
+                <p>{selectedBook.author || "Unknown Author"}</p>
+              </div>
+            </header>
+
+            <div className="bookmark-detail-content">
+              <dl className="bookmark-detail-grid">
+                <div><dt>Author</dt><dd>{selectedBook.author || "—"}</dd></div>
+                <div><dt>Publisher</dt><dd>{selectedBook.publisher || "—"}</dd></div>
+                <div><dt>Year</dt><dd>{selectedBook.year ?? "—"}</dd></div>
+                <div><dt>ISBN</dt><dd>{selectedBook.bookisbn || selectedBook.isbn || "—"}</dd></div>
+                <div><dt>Category</dt><dd>{selectedBook.category || "—"}</dd></div>
+                <div><dt>Genre</dt><dd>{selectedBook.genre || "—"}</dd></div>
+                <div><dt>Subject</dt><dd>{selectedBook.subject || "—"}</dd></div>
+                <div><dt>Accession number</dt><dd>{selectedBook.accessionNumber || "—"}</dd></div>
+                <div><dt>Book ID</dt><dd>{selectedBook.bookId || "—"}</dd></div>
+                <div><dt>Call number</dt><dd>{selectedBook.callNumber || "—"}</dd></div>
+                <div><dt>Collection type</dt><dd>{selectedBook.collectionType || "—"}</dd></div>
+                <div><dt>Source of funds</dt><dd>{selectedBook.sourceOfFunds || "—"}</dd></div>
+                <div><dt>Availability status</dt><dd>{selectedBook.status || "—"}</dd></div>
+                <div><dt>Total copies</dt><dd>{selectedBook.stock ?? "—"}</dd></div>
+                <div><dt>Available copies</dt><dd>{selectedBook.availableStock ?? selectedBook.available ?? "—"}</dd></div>
+                {selectedBook.location && (
+                  <div className="bookmark-detail-wide">
+                    <dt>Shelf location</dt>
+                    <dd>
+                      {[selectedBook.location.genreCode, selectedBook.location.shelf && `Shelf ${selectedBook.location.shelf}`, selectedBook.location.level && `Level ${selectedBook.location.level}`]
+                        .filter(Boolean)
+                        .join(" · ") || "—"}
+                    </dd>
+                  </div>
+                )}
+                <div className="bookmark-detail-wide bookmark-detail-description">
+                  <dt>Description</dt>
+                  <dd>{selectedBook.description || "No description available."}</dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 };
