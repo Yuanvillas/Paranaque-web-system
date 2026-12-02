@@ -364,9 +364,20 @@ router.put('/profile/:email', async (req, res) => {
   console.log("/profile/", req.params);
   try {
     const { email } = req.params;
-    const updates = req.body;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const editableFields = ['firstName', 'lastName', 'suffix', 'email', 'contactNumber', 'address'];
+    const updates = {};
+    for (const field of editableFields) {
+      if (Object.prototype.hasOwnProperty.call(body, field)) {
+        updates[field] = body[field];
+      }
+    }
 
-    if (updates.contactNumber && !/^\d{11}$/.test(updates.contactNumber)) {
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ message: 'No editable profile details were provided.' });
+    }
+
+    if (updates.contactNumber !== undefined && !/^\d{11}$/.test(updates.contactNumber)) {
       return res.status(400).json({ message: 'Contact number must be exactly 11 digits.' });
     }
 
@@ -380,6 +391,12 @@ router.put('/profile/:email', async (req, res) => {
 
     res.json({ message: 'Profile updated successfully', user: updatedUser });
   } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ message: 'That email address is already in use.' });
+    }
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({ message: err.message });
+    }
     res.status(500).json({ message: err.message });
   }
 });

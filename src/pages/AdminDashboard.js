@@ -18,7 +18,7 @@ import {
 import AdminDashboardTable from "../components/AdminDashboardTable";
 import OverdueNotificationPanel from "../components/OverdueNotificationPanel";
 import { clearAuthData } from "../utils/authHelper";
-import ChangePasswordButton from "../components/ChangePasswordButton";
+import ProfileModal from "../components/ProfileModal";
 
 const BorrowedBooksTable = lazy(() => import("../components/BorrowedBooksTable"));
 const TransactionsTable = lazy(() => import("../components/TransactionsTable"));
@@ -26,7 +26,6 @@ const ReservedBooksTable = lazy(() => import("../components/ReservedBooksTable")
 const ArchiveBooksTable = lazy(() => import("../components/ArchiveBooksTable"));
 const BooksTable = lazy(() => import("../components/BooksTable"));
 const PendingRequestTable = lazy(() => import("../components/PendingRequestTable"));
-const UploadAvatar = lazy(() => import("../components/UploadAvatar"));
 const UserEntryMonitor = lazy(() => import("../components/UserEntryMonitor"));
 
 const AdminDashboard = () => {
@@ -493,91 +492,16 @@ const AdminDashboard = () => {
 
             </div>
             {showProfile && (
-              <div
-                className="modal-overlay"
-                style={{
-                  position: "fixed",
-                  top: 0,
-                  left: 0,
-                  width: "100vw",
-                  height: "100vh",
-                  background: "rgba(0,0,0,0.4)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  zIndex: 1000
-                }}
-                onClick={() => setShowProfile(false)}
-              >
-                <div
-                  className="modal-content"
-                  style={{
-                    background: "#fff",
-                    padding: "2rem",
-                    borderRadius: "10px",
-                    width: "400px",
-                    minWidth: "320px",
-                    maxWidth: "90vw",
-                    position: "relative"
-                  }}
-                  onClick={e => e.stopPropagation()}
-                >
-                  <button
-                    onClick={() => setShowProfile(false)}
-                    style={{
-                      position: "absolute",
-                      top: 10,
-                      right: 16,
-                      background: "none",
-                      border: "none",
-                      fontSize: "1.5rem",
-                      cursor: "pointer"
-                    }}
-                    aria-label="Close"
-                  >
-                    ×
-                  </button>
-                  <div style={{ textAlign: "center" }}>
-                    <div style={{
-                      width: "70px",
-                      height: "70px",
-                      borderRadius: "50%",
-                      background: "#e9ecef",
-                      margin: "0 auto 10px auto",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: "2.5rem"
-                    }}>
-                      {
-                        user.profilePicture ? (
-                          <img
-                            src={user.profilePicture}
-                            alt="Profile"
-                            style={{ width: "70px", height: "70px", borderRadius: "50%" }}
-                          />
-                        ) : (
-                          <div style={{ position: 'relative' }}>
-                            <Suspense fallback={null}>
-                              <UploadAvatar email={user.email} user={user} />
-                            </Suspense>
-                          </div>
-                        )
-                      }
-                    </div>
-                    <div style={{ fontWeight: "bold", fontSize: "1.2rem", marginBottom: 4 }}>
-                      {user.name}
-                    </div>
-                    <div style={{ fontSize: "1rem", color: "#888", marginBottom: 12 }}>
-                      {user.email}
-                    </div>
-                    <div style={{ fontSize: "0.95rem", color: "#444" }}>
-                      <strong>Role:</strong> {user.role}
-                    </div>
-                    <ChangePasswordButton email={user.email} />
-                  </div>
-                </div>
-              </div>
+              <ProfileModal
+                initialUser={user}
+                onClose={() => setShowProfile(false)}
+                onUserUpdated={(updatedUser) => setUser({
+                  name: [updatedUser.firstName, updatedUser.lastName].filter(Boolean).join(" "),
+                  email: updatedUser.email,
+                  role: updatedUser.role || user.role,
+                  profilePicture: updatedUser.profilePicture || ""
+                })}
+              />
             )}
             {/* End Profile Modal */}
           </div>

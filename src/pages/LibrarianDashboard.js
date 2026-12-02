@@ -14,7 +14,6 @@ import {
   faHome,
   faBook
 } from "@fortawesome/free-solid-svg-icons";
-import UploadAvatar from "../components/UploadAvatar";
 import BooksTable from "../components/BooksTable";
 import BorrowedBooksTable from "../components/BorrowedBooksTable";
 import ReservedBooksTable from "../components/ReservedBooksTable";
@@ -22,8 +21,8 @@ import PendingRequestTable from "../components/PendingRequestTable";
 import TransactionsTable from "../components/TransactionsTable";
 import ArchiveBooksTable from "../components/ArchiveBooksTable";
 import OverdueNotificationPanel from "../components/OverdueNotificationPanel";
+import ProfileModal from "../components/ProfileModal";
 import { clearAuthData } from "../utils/authHelper";
-import ChangePasswordButton from "../components/ChangePasswordButton";
 
 const LibrarianDashboard = () => {
   const navigate = useNavigate();
@@ -700,89 +699,16 @@ const LibrarianDashboard = () => {
 
             </div>
             {showProfile && (
-              <div
-                className="modal-overlay"
-                style={{
-                  position: "fixed",
-                  top: 0,
-                  left: 0,
-                  width: "100vw",
-                  height: "100vh",
-                  background: "rgba(0,0,0,0.4)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  zIndex: 1000
-                }}
-                onClick={() => setShowProfile(false)}
-              >
-                <div
-                  className="modal-content"
-                  style={{
-                    background: "#fff",
-                    padding: "2rem",
-                    borderRadius: "10px",
-                    width: "400px",
-                    minWidth: "320px",
-                    maxWidth: "90vw",
-                    position: "relative"
-                  }}
-                  onClick={e => e.stopPropagation()}
-                >
-                  <button
-                    onClick={() => setShowProfile(false)}
-                    style={{
-                      position: "absolute",
-                      top: 10,
-                      right: 16,
-                      background: "none",
-                      border: "none",
-                      fontSize: "1.5rem",
-                      cursor: "pointer"
-                    }}
-                    aria-label="Close"
-                  >
-                    ×
-                  </button>
-                  <div style={{ textAlign: "center" }}>
-                    <div style={{
-                      width: "70px",
-                      height: "70px",
-                      borderRadius: "50%",
-                      background: "#e9ecef",
-                      margin: "0 auto 10px auto",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: "2.5rem"
-                    }}>
-                      {
-                        user.profilePicture ? (
-                          <img
-                            src={user.profilePicture}
-                            alt="Profile"
-                            style={{ width: "70px", height: "70px", borderRadius: "50%" }}
-                          />
-                        ) : (
-                          <div style={{ position: 'relative' }}>
-                            <UploadAvatar email={user.email} user={user} />
-                          </div>
-                        )
-                      }
-                    </div>
-                    <div style={{ fontWeight: "bold", fontSize: "1.2rem", marginBottom: 4 }}>
-                      {user.name}
-                    </div>
-                    <div style={{ fontSize: "1rem", color: "#888", marginBottom: 12 }}>
-                      {user.email}
-                    </div>
-                    <div style={{ fontSize: "0.95rem", color: "#444" }}>
-                      <strong>Role:</strong> {user.role}
-                    </div>
-                    <ChangePasswordButton email={user.email} />
-                  </div>
-                </div>
-              </div>
+              <ProfileModal
+                initialUser={user}
+                onClose={() => setShowProfile(false)}
+                onUserUpdated={(updatedUser) => setUser({
+                  name: [updatedUser.firstName, updatedUser.lastName].filter(Boolean).join(" "),
+                  email: updatedUser.email,
+                  role: updatedUser.role || user.role,
+                  profilePicture: updatedUser.profilePicture || ""
+                })}
+              />
             )}
             {/* End Profile Modal */}
           </div>
