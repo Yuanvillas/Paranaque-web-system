@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import "../styles/user-home.css";
 
 const MyShelf = () => {
+  const navigate = useNavigate();
   const [transactions, setTransactions] = useState([]);
   const [error, setError] = useState(null);
+  const [openingBookId, setOpeningBookId] = useState(null);
   const userEmail = localStorage.getItem("userEmail");
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -156,6 +159,31 @@ const MyShelf = () => {
         icon: "error",
         confirmButtonText: "OK"
       });
+    }
+  };
+
+  const handleOpenBook = async (item) => {
+    const bookId = String(item.bookId);
+    setOpeningBookId(bookId);
+
+    try {
+      const response = await fetch(`https://paranaque-web-system.onrender.com/api/books/${encodeURIComponent(bookId)}`);
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || data.error || "Failed to load book details");
+      }
+
+      navigate("/user-home", { state: { bookToOpen: data.book } });
+    } catch (err) {
+      console.error("Error loading book details:", err);
+      await Swal.fire({
+        title: "Parañaledge",
+        text: err.message || "Unable to load book details.",
+        icon: "error",
+        confirmButtonText: "OK"
+      });
+    } finally {
+      setOpeningBookId(null);
     }
   };
 
@@ -418,7 +446,24 @@ const MyShelf = () => {
                     borderBottom: '1px solid #e0e0e0'
                   }}>
                     <td style={{ padding: '12px 15px' }}>
-                      {item.bookTitle}
+                      <button
+                        type="button"
+                        onClick={() => handleOpenBook(item)}
+                        disabled={openingBookId === String(item.bookId)}
+                        aria-label={`View details for ${item.bookTitle}`}
+                        style={{
+                          padding: 0,
+                          border: 0,
+                          background: 'none',
+                          color: '#1565c0',
+                          textDecoration: 'underline',
+                          cursor: openingBookId === String(item.bookId) ? 'wait' : 'pointer',
+                          font: 'inherit',
+                          textAlign: 'left'
+                        }}
+                      >
+                        {openingBookId === String(item.bookId) ? 'Loading...' : item.bookTitle}
+                      </button>
                       {item.copyNumber && (
                         <div style={{ fontSize: '12px', color: '#666' }}>Copy: {item.copyNumber}</div>
                       )}
