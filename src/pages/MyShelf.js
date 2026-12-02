@@ -5,6 +5,7 @@ import "../styles/user-home.css";
 const MyShelf = () => {
   const [transactions, setTransactions] = useState([]);
   const [error, setError] = useState(null);
+  const [borrowingReservationId, setBorrowingReservationId] = useState(null);
   const userEmail = localStorage.getItem("userEmail");
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -158,6 +159,60 @@ const MyShelf = () => {
       });
     }
   };
+
+  const handleBorrowRequest = async (reservation) => {
+    const confirmation = await Swal.fire({
+      title: "Request to Borrow?",
+      text: "Your request will be sent for librarian approval.",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "Submit Request",
+      cancelButtonText: "Cancel"
+    });
+
+    if (!confirmation.isConfirmed) return;
+
+    setBorrowingReservationId(reservation._id);
+    try {
+      const response = await fetch("https://paranaque-web-system.onrender.com/api/transactions/borrow-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookId: reservation.bookId,
+          userEmail,
+          reservationId: reservation._id
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || data.error || "Failed to submit borrow request");
+      }
+
+      await Swal.fire({
+        title: "Parañaledge",
+        text: data.message || "Borrow request submitted and pending librarian approval.",
+        icon: "success",
+        confirmButtonText: "OK"
+      });
+      await fetchTransactions();
+    } catch (err) {
+      console.error("Error submitting borrow request:", err);
+      await Swal.fire({
+        title: "Parañaledge",
+        text: err.message || "Error submitting borrow request.",
+        icon: "error",
+        confirmButtonText: "OK"
+      });
+    } finally {
+      setBorrowingReservationId(null);
+    }
+  };
+
+  const hasBorrowRequest = (item) => transactions.some(transaction =>
+    String(transaction.bookId) === String(item.bookId) &&
+    transaction.type === "borrow" &&
+    ["pending", "active", "approved"].includes(transaction.status)
+  );
 
   const borrowedBooks = transactions.filter(t => t.type === 'borrow' && t.status === 'active');
   const reservedBooks = transactions.filter(t =>
@@ -373,6 +428,19 @@ const MyShelf = () => {
 
                 {(item.status === 'pending' || item.type === 'reserve') && (
                   <div className="shelf-card-actions">
+                    {item.type === 'reserve' && item.status === 'active' && (
+                      <button
+                        className="shelf-card-btn borrow-btn"
+                        onClick={() => handleBorrowRequest(item)}
+                        disabled={borrowingReservationId === item._id || hasBorrowRequest(item)}
+                      >
+                        {borrowingReservationId === item._id
+                          ? 'Submitting...'
+                          : hasBorrowRequest(item)
+                            ? 'Borrow Requested'
+                            : 'Borrow'}
+                      </button>
+                    )}
                     <button 
                       className="shelf-card-btn cancel-btn"
                       onClick={() => handleCancel(item._id, item.type)}

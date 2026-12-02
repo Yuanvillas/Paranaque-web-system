@@ -667,6 +667,22 @@ router.post('/approve-borrow/:id', async (req, res) => {
 
     await transaction.save();
 
+    if (transaction.sourceReservationId) {
+      const reservation = await Transaction.findOneAndUpdate({
+        _id: transaction.sourceReservationId,
+        bookId: transaction.bookId,
+        userEmail: transaction.userEmail,
+        type: 'reserve',
+        status: 'active'
+      }, {
+        $set: { status: 'completed' }
+      }, { new: true });
+
+      if (reservation) {
+        await ReservedBook.deleteMany({ transactionId: reservation._id });
+      }
+    }
+
     // Send approval email notification to user with request date and due date
     try {
       const emailResult = await sendBorrowRequestApprovedEmail(transaction.userEmail, transaction.bookTitle, originalRequestDate, dueDate);
@@ -872,11 +888,26 @@ router.post('/reservation/notify-pending', async (req, res) => {
 
 router.post('/borrow-request', async (req, res) => {
   try {
-    const { bookId, userEmail } = req.body;
+    const { bookId, userEmail, reservationId } = req.body;
     const book = await Book.findById(bookId);
     if (!book) {
       return res.status(404).json({ message: 'Book not found' });
     }
+
+    let activeReservation = null;
+    if (reservationId) {
+      activeReservation = await Transaction.findOne({
+        _id: reservationId,
+        bookId,
+        userEmail,
+        type: 'reserve',
+        status: 'active'
+      });
+      if (!activeReservation) {
+        return res.status(400).json({ message: 'This active reservation cannot be borrowed.' });
+      }
+    }
+
     const existing = await Transaction.findOne({
       bookId,
       userEmail,
@@ -905,7 +936,8 @@ router.post('/borrow-request', async (req, res) => {
       type: 'borrow',
       status: 'pending',
       startDate: requestDate,
-      bookTitle: book.title
+      bookTitle: book.title,
+      sourceReservationId: activeReservation?._id || null
     });
     await transaction.save();
     await new Log({

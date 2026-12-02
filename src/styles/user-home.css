@@ -177,6 +177,20 @@
   background: #ff5252;
 }
 
+.borrow-btn {
+  background: #4caf50;
+  color: white;
+}
+
+.borrow-btn:hover:not(:disabled) {
+  background: #388e3c;
+}
+
+.borrow-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 /* Back button for catalog pages */
 .back-btn {
   display: inline-block;

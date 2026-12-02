@@ -15,6 +15,11 @@ const transactionSchema = new mongoose.Schema({
     type: String,
     default: null
   },
+  sourceReservationId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Transaction',
+    default: null
+  },
   userEmail: {
     type: String,
     required: true
