@@ -251,12 +251,13 @@ router.post('/', async (req, res) => {
     let generatedCallNumber = callNumber;
     if (!generatedCallNumber || generatedCallNumber.trim() === '') {
       try {
-        // New format: PREFIX.DDC-CUTTER-YEAR
-        // Example: F.500-SMI-2020 (Filipiniana, Science, Smith, 2020)
+        // New format: PREFIX.DDC-AUTHOR-CUTTER-TITLE-CUTTER-YEAR
+        // Example: F.500-SM33-H32-2020
         generatedCallNumber = generateLibraryCallNumber(
           collectionType || 'Circulation',
           subject || category,
           author,
+          title,
           parseInt(year)
         );
         console.log(`📚 Generated library call number: ${generatedCallNumber}`);
@@ -1602,7 +1603,7 @@ router.get('/:id/copies', async (req, res) => {
 // Generic PUT endpoint for updating book fields (year, stock, etc)
 router.put('/:id', async (req, res) => {
   try {
-    const { title, author, publisher, year, stock, category, status, genre, image } = req.body;
+    const { title, author, publisher, year, stock, category, subject, collectionType, status, genre, image } = req.body;
 
     // First, get the current book to calculate borrowed count
     const currentBook = await Book.findById(req.params.id);
@@ -1635,22 +1636,32 @@ router.put('/:id', async (req, res) => {
     if (category !== undefined) updateData.category = category;
     if (status !== undefined) updateData.status = status;
     if (genre !== undefined) updateData.genre = genre;
+    if (subject !== undefined) updateData.subject = subject;
+    if (collectionType !== undefined) updateData.collectionType = collectionType;
 
-    // Handle image upload if provided
-    if (image && typeof image === 'string' && image.startsWith('data:image/')) {
-      try {
-        console.log("📸 Image upload detected for book:", req.params.id);
-        const imageUrl = await uploadBase64ToSupabase(
-          image,
-          "book_bucket",
-          `book/${Date.now()}-${title || 'book'}-updated.jpg`
-        );
-        console.log("✅ Image uploaded to:", imageUrl);
-        updateData.image = imageUrl;
-      } catch (uploadErr) {
-        console.error("⚠️  Image upload failed:", uploadErr.message);
-        // Continue without image update - don't fail the entire request
-      }
+    const callNumberInputsChanged =
+      title !== undefined || author !== undefined || year !== undefined ||
+      category !== undefined || subject !== undefined || collectionType !== undefined;
+
+    if (callNumberInputsChanged) {
+      updateData.callNumber = generateLibraryCallNumber(
+        collectionType ?? currentBook.collectionType ?? 'Circulation',
+        subject ?? currentBook.subject ?? category ?? currentBook.category,
+        author ?? currentBook.author,
+        title ?? currentBook.title,
+        parseInt(year ?? currentBook.year)
+      );
+    }
+
+    if (image === null) {
+      updateData.image = null;
+    } else if (typeof image === 'string' && image.startsWith('data:image/')) {
+      console.log("📸 Image upload detected for book:", req.params.id);
+      updateData.image = await uploadBase64ToSupabase(
+        image,
+        "book_bucket",
+        `book/${Date.now()}-${title || 'book'}-updated.jpg`
+      );
     }
 
     const updatedBook = await Book.findByIdAndUpdate(

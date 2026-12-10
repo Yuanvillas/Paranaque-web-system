@@ -5,6 +5,7 @@ import 'jspdf-autotable';
 import Swal from 'sweetalert2';
 import './App.css';
 import AddBook from '../pages/AddBook';
+import API_BASE_URL from '../config/api';
 
 const BooksTable = () => {
   const [books, setBooks] = useState([]);
@@ -14,6 +15,7 @@ const BooksTable = () => {
   const [showAddBookModal, setShowAddBookModal] = useState(false);
   const [editingBook, setEditingBook] = useState(null);
   const [editForm, setEditForm] = useState({});
+  const [imageProcessing, setImageProcessing] = useState(false);
   const [bookCopies, setBookCopies] = useState([]);
   const [copiesLoading, setCopiesLoading] = useState(false);
   const [copiesError, setCopiesError] = useState('');
@@ -48,7 +50,7 @@ const BooksTable = () => {
       setLoading(true);
       console.log("📖 Starting fetch of all books...");
       const timestamp = new Date().getTime();
-      const url = `https://paranaque-web-system.onrender.com/api/books/?limit=10000&_t=${timestamp}`;
+      const url = `${API_BASE_URL}/api/books/?limit=10000&_t=${timestamp}`;
       console.log("📖 Fetching all books from URL:", url);
       
       const response = await fetch(url);
@@ -208,7 +210,7 @@ const BooksTable = () => {
     if (result.isConfirmed) {
       try {
         console.log("📦 Archiving book with ID:", bookId);
-        const res = await fetch(`https://paranaque-web-system.onrender.com/api/books/archive/${bookId}`, {
+        const res = await fetch(`${API_BASE_URL}/api/books/archive/${bookId}`, {
           method: 'PUT',
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status: "Archived" }),
@@ -251,6 +253,7 @@ const BooksTable = () => {
 
   const startEdit = async (book) => {
     setEditingBook(book._id);
+    setImageProcessing(false);
     setBookCopies([]);
     setCopiesError('');
     setCopiesLoading(true);
@@ -266,11 +269,12 @@ const BooksTable = () => {
       sourceOfFunds: book.sourceOfFunds || '',
       accessionNumber: book.accessionNumber || '',
       callNumber: book.callNumber || '',
+      image: book.image || null,
       status: book.status || 'Available'
     });
 
     try {
-      const response = await fetch(`https://paranaque-web-system.onrender.com/api/books/${book._id}/copies`);
+      const response = await fetch(`${API_BASE_URL}/api/books/${book._id}/copies`);
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.error || 'Unable to load copy records.');
@@ -310,9 +314,47 @@ const BooksTable = () => {
     }));
   };
 
+  const handleEditImageChange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('Please select a valid image file.');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Image size must be less than 5MB.');
+      e.target.value = '';
+      return;
+    }
+
+    setImageProcessing(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        alert('Could not read the selected image. Please try again.');
+        setImageProcessing(false);
+        return;
+      }
+
+      setEditForm(prev => ({ ...prev, image: reader.result }));
+      setImageProcessing(false);
+    };
+    reader.onerror = () => {
+      alert('Error reading image file. Please try again.');
+      setImageProcessing(false);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   const saveEdit = async () => {
+    if (imageProcessing) return;
+
     try {
-      const res = await fetch(`https://paranaque-web-system.onrender.com/api/books/${editingBook}`, {
+      const res = await fetch(`${API_BASE_URL}/api/books/${editingBook}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(editForm)
@@ -336,6 +378,7 @@ const BooksTable = () => {
   const cancelEdit = () => {
     setEditingBook(null);
     setEditForm({});
+    setImageProcessing(false);
     setBookCopies([]);
     setCopiesError('');
   };
@@ -349,7 +392,7 @@ const BooksTable = () => {
     setHistoryLoading(true);
     
     try {
-      const response = await fetch(`https://paranaque-web-system.onrender.com/api/transactions/book-history/${book._id}`);
+      const response = await fetch(`${API_BASE_URL}/api/transactions/book-history/${book._id}`);
       if (response.ok) {
         const data = await response.json();
         setHistoryData(data);
@@ -1214,6 +1257,38 @@ const BooksTable = () => {
                   />
                 </div>
 
+                <div style={{ marginBottom: '15px' }}>
+                  <label htmlFor="edit-book-image" style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
+                    Book Image
+                  </label>
+                  {editForm.image ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px' }}>
+                      <img
+                        src={editForm.image}
+                        alt="Book cover preview"
+                        style={{ width: '80px', height: '110px', objectFit: 'cover', border: '1px solid #ddd', borderRadius: '4px' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setEditForm(prev => ({ ...prev, image: null }))}
+                        style={{ border: '1px solid #b00020', color: '#b00020', background: '#fff', padding: '8px 12px', borderRadius: '4px', cursor: 'pointer' }}
+                      >
+                        Remove image
+                      </button>
+                    </div>
+                  ) : (
+                    <p style={{ margin: '0 0 8px', color: '#777', fontSize: '13px' }}>No book image selected.</p>
+                  )}
+                  <input
+                    id="edit-book-image"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleEditImageChange}
+                    style={{ width: '100%', boxSizing: 'border-box' }}
+                  />
+                  <small style={{ display: 'block', marginTop: '5px', color: '#777' }}>Choose an image file, up to 5MB.</small>
+                </div>
+
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '15px' }}>
                   <div>
                     <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Year</label>
@@ -1334,7 +1409,7 @@ const BooksTable = () => {
                       cursor: 'not-allowed'
                     }}
                   />
-                  <small style={{ color: '#999', marginTop: '3px', display: 'block' }}>Format: PREFIX.DDC-CUTTER-YEAR (e.g., F.500-SMI-2020). Regenerated from subject and author.</small>
+                  <small style={{ color: '#999', marginTop: '3px', display: 'block' }}>Format: PREFIX.DDC-AUTHOR-CUTTER-TITLE-CUTTER-YEAR (e.g., F.500-SMI-O32-2020). Regenerated from subject, author, and title.</small>
                 </div>
 
                 <div style={{ marginBottom: '15px' }}>
@@ -1436,17 +1511,18 @@ const BooksTable = () => {
                   </button>
                   <button
                     onClick={saveEdit}
+                    disabled={imageProcessing}
                     style={{
                       backgroundColor: '#4CAF50',
                       color: 'white',
                       border: 'none',
                       padding: '10px 20px',
                       borderRadius: '4px',
-                      cursor: 'pointer',
+                      cursor: imageProcessing ? 'wait' : 'pointer',
                       fontWeight: 'bold'
                     }}
                   >
-                    Save Changes
+                    {imageProcessing ? 'Preparing Image...' : 'Save Changes'}
                   </button>
                 </div>
               </div>

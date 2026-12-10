@@ -89,10 +89,14 @@ const generateCallNumber = (category, author, sequenceNumber = 1) => {
   return `${ddcCode}-${authorInitials}-${sequence}`;
 };
 
-/**
- * Simplified Cutter Table
- * Maps second and subsequent letters to numbers for alphabetical ordering
- */
+const cutterSanbornTable = require('../../src/data/cutterSanbornTable.json');
+const normalizedCutterTable = new Map(
+  Object.entries(cutterSanbornTable).map(([key, value]) => [
+    key.toLowerCase().replace(/[^a-z]/gi, ''),
+    value
+  ])
+);
+
 const CUTTER_TABLE = {
   'a': '1', 'b': '2', 'c': '3', 'd': '4', 'e': '5',
   'f': '6', 'g': '7', 'h': '8', 'i': '9', 'j': '1',
@@ -112,36 +116,74 @@ const CUTTER_TABLE = {
  */
 const getAuthorCutter = (author) => {
   if (!author) return 'UNK';
-  
-  const names = author.trim().split(/\s+/);
-  if (names.length === 0) return 'UNK';
-  
-  const lastName = names[names.length - 1].toLowerCase();
+
+  const trimmedAuthor = author.trim();
+  if (!trimmedAuthor) return 'UNK';
+
+  const authorWords = trimmedAuthor.replace(/[,.]/g, '').trim().split(/\s+/);
+  let surnamePart = trimmedAuthor.includes(',')
+    ? trimmedAuthor.split(',')[0]
+    : authorWords.pop() || '';
+  if (!trimmedAuthor.includes(',')) {
+    const compoundStarts = ['dela', 'de la', 'del', 'san', 'santa', 'mac', 'mc'];
+    const normalizedWords = authorWords.map(word => word.toLowerCase());
+    for (const start of compoundStarts) {
+      const startWords = start.split(' ');
+      const startIndex = normalizedWords.length - startWords.length;
+      if (startIndex >= 0 && normalizedWords.slice(startIndex).join(' ') === start) {
+        surnamePart = [...authorWords.slice(startIndex), surnamePart].join('');
+        break;
+      }
+    }
+  }
+  const lastName = surnamePart.toLowerCase().replace(/[^a-z]/gi, '');
   if (lastName.length === 0) return 'UNK';
-  
-  // First letter uppercase
+
   const firstLetter = lastName.charAt(0).toUpperCase();
-  
-  // Get cutter numbers from second and third letters (if they exist)
+  const isVowel = 'AEIOU'.includes(firstLetter);
+  const prefixLength = isVowel ? 2 : 1;
+  const cutterPrefix = lastName.substring(0, prefixLength);
+
+  for (let i = Math.min(lastName.length, 20); i >= prefixLength; i--) {
+    const searchPrefix = lastName.substring(0, i);
+    const cutterNumber = normalizedCutterTable.get(searchPrefix);
+    if (cutterNumber !== undefined) {
+      return `${cutterPrefix.toUpperCase()}${cutterNumber}`;
+    }
+  }
+
+  return `${cutterPrefix.toUpperCase()}000`;
+};
+
+/**
+ * Get a book title Cutter number.
+ * Initial articles are ignored, and the first significant word is used.
+ */
+const getTitleCutter = (title) => {
+  if (!title) return 'UNT';
+
+  const words = title.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return 'UNT';
+
+  let titleWord = words[0].toLowerCase();
+  if (['a', 'an', 'the'].includes(titleWord.replace(/[^a-z]/gi, '')) && words.length > 1) {
+    titleWord = words[1].toLowerCase();
+  }
+
+  titleWord = titleWord.replace(/[^a-z]/gi, '');
+  if (!titleWord) return 'UNT';
+
+  const firstLetter = titleWord.charAt(0).toUpperCase();
   let cutterNumbers = '';
-  
-  // Second letter
-  if (lastName.length > 1) {
-    const secondLetter = lastName.charAt(1);
-    cutterNumbers += CUTTER_TABLE[secondLetter] || '0';
+
+  if (titleWord.length > 1) {
+    cutterNumbers += CUTTER_TABLE[titleWord.charAt(1)] || '0';
   }
-  
-  // Third letter (optional)
-  if (lastName.length > 2) {
-    const thirdLetter = lastName.charAt(2);
-    cutterNumbers += CUTTER_TABLE[thirdLetter] || '0';
+  if (titleWord.length > 2) {
+    cutterNumbers += CUTTER_TABLE[titleWord.charAt(2)] || '0';
   }
-  
-  // If we only have 1 letter, add default number
-  if (cutterNumbers === '') {
-    cutterNumbers = '1';
-  }
-  
+
+  if (cutterNumbers === '') cutterNumbers = '1';
   return `${firstLetter}${cutterNumbers}`;
 };
 
@@ -161,8 +203,8 @@ const getCollectionTypePrefix = (collectionType) => {
 };
 
 /**
- * Generate a library call number in the format: PREFIX.DDC-CUTTER-YEAR
- * Format: Prefix.DDD-CCC-YYYY
+ * Generate a library call number in the format: PREFIX.DDC-AUTHOR-CUTTER-TITLE-CUTTER-YEAR
+ * Format: Prefix.DDD-CCC-TTT-YYYY
  * - Prefix: Collection type (F=Filipiniana, R=Reference, C=Circulation)
  * - DDD: Dewey Decimal Classification code (e.g., 500 for Science)
  * - CCC: Cutter number (e.g., R33 for Reyes - first letter + numeric codes)
@@ -171,16 +213,18 @@ const getCollectionTypePrefix = (collectionType) => {
  * @param {string} collectionType - The collection type (Filipiniana, Reference, Circulation)
  * @param {string} subject - The book subject/category
  * @param {string} author - The author name
+ * @param {string} title - The book title
  * @param {number} year - The publication year
- * @returns {string} - The generated call number (e.g., 'F.500-R33-2020')
+ * @returns {string} - The generated call number (e.g., 'F.500-R33-H32-2020')
  */
-const generateLibraryCallNumber = (collectionType, subject, author, year) => {
+const generateLibraryCallNumber = (collectionType, subject, author, title, year) => {
   const prefix = getCollectionTypePrefix(collectionType);
   const ddcCode = getDDCCode(subject);
-  const cutter = getAuthorCutter(author);
+  const authorCutter = getAuthorCutter(author);
+  const titleCutter = getTitleCutter(title);
   const publishYear = year || new Date().getFullYear();
   
-  return `${prefix}.${ddcCode}-${cutter}-${publishYear}`;
+  return `${prefix}.${ddcCode}-${authorCutter}-${titleCutter}-${publishYear}`;
 };
 
 module.exports = {
@@ -188,6 +232,7 @@ module.exports = {
   getDDCCode,
   getAuthorInitials,
   getAuthorCutter,
+  getTitleCutter,
   getCollectionTypePrefix,
   generateCallNumber,
   generateLibraryCallNumber

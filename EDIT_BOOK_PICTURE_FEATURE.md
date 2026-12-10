@@ -3,6 +3,7 @@
 ## What Was Added
 
 You can now **add, change, or remove book pictures directly from the Edit Book modal** when managing approved books!
+The same image controls are available in the Admin Dashboard's Books inventory edit modal.
 
 ### Features
 

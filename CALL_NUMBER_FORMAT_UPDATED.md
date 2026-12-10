@@ -1,21 +1,22 @@
-# ✅ Call Number Format Updated - PREFIX.DDC-CUTTER-YEAR
+# ✅ Call Number Format Updated - Author and Title Cutters
 
 ## New Format
 
 Call numbers are now auto-generated in the **library standard format**:
 
-**Format: `PREFIX.DDD-CCC-YYYY`**
+**Format: `PREFIX.DDD-AUTHOR-CUTTER-TITLE-CUTTER-YEAR`**
 
 | Component | Source | Example |
 |-----------|--------|---------|
 | **PREFIX** | Collection Type | F, REF, CIR |
 | **DDD** | Dewey Decimal Code | 500, 800, 510 |
-| **CCC** | Author's Last Name (Cutter) | SMI, DOE, ROW |
+| **AUTHOR-CUTTER** | Author's Last Name (Cutter) | SMI, DOE, ROW |
+| **TITLE-CUTTER** | First significant title word | O32, HB1 |
 | **YYYY** | Publication Year | 2020, 2021, 2026 |
 
 ### Complete Example
 ```
-F.500-SMI-2020
+F.500-SMI-O32-2020
 ├─ F = Filipiniana (collection type)
 ├─ 500 = Science (DDC code)
 ├─ SMI = Smith (author's last name, first 3 letters)
@@ -59,8 +60,8 @@ The system auto-generates call numbers based on:
 
 | Book | Collection | Subject | Author | Year | Generated |
 |------|-----------|---------|--------|------|-----------|
-| Harry Potter | Circulation | Fiction | J.K. Rowling | 1998 | CIR.800-ROW-1998 |
-| Biology 101 | Reference | Science | Albert Einstein | 2020 | REF.500-EIN-2020 |
+| Harry Potter | Circulation | Fiction | J.K. Rowling | 1998 | CIR.800-ROW-H62-1998 |
+| Biology 101 | Reference | Science | Albert Einstein | 2020 | REF.500-EIN-B69-2020 |
 | Iliad | Filipiniana | English | Homer | 2018 | F.820-HOM-2018 |
 | Math Guide | Reference | Math | Isaac Newton | 2021 | REF.510-NEW-2021 |
 
@@ -123,11 +124,11 @@ System generates:
    - Updated `generateLibraryCallNumber()` function
    - Modified `handleChange()` to trigger on subject, author, collectionType, year
    - Updated initial state to show format placeholder
-   - Updated help text: "Format: PREFIX.DDC-CUTTER-YEAR"
+   - Updated help text: "Format: PREFIX.DDC-AUTHOR-CUTTER-TITLE-CUTTER-YEAR"
 
 2. **src/components/BooksTable.js**
    - Updated help text in edit modal
-   - Shows: "Format: PREFIX.DDC-CUTTER-YEAR (e.g., F.500-SMI-2020)"
+   - Shows: "Format: PREFIX.DDC-AUTHOR-CUTTER-TITLE-CUTTER-YEAR"
 
 ## Benefits
 
@@ -157,7 +158,7 @@ System generates:
    - Year: 2020
    - Subject: "Science"
    - Collection: "Reference"
-   - Expected: **REF.500-SMI-2020**
+   - Expected: **REF.500-SMI-O32-2020**
 
 3. **Add Circulation Book:**
    - Title: "Math Textbook"
@@ -177,8 +178,8 @@ System generates:
 
 ### New Format (Now)
 ```
-CIR.800-ROW-1998
-(Prefix.DDC-LastName-Year)
+CIR.800-ROW-H62-1998
+(Prefix.DDC-AuthorCutter-TitleCutter-Year)
 ```
 
 ## Edge Cases Handled
@@ -204,5 +205,5 @@ CIR.800-ROW-1998
 ---
 
 **Implemented:** January 22, 2026
-**Format:** PREFIX.DDC-CUTTER-YEAR
-**Examples:** F.500-SMI-2020, REF.800-ROW-1998, CIR.510-EIN-1905
+**Format:** PREFIX.DDC-AUTHOR-CUTTER-TITLE-CUTTER-YEAR
+**Examples:** F.500-SMI-O32-2020, REF.800-ROW-H62-1998, CIR.510-EIN-P69-1905

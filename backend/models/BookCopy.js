@@ -4,8 +4,7 @@ const bookCopySchema = new mongoose.Schema({
   bookId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Book',
-    required: true,
-    index: true
+    required: true
   },
   copyNumber: {
     type: String,
