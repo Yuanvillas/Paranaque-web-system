@@ -151,7 +151,7 @@ router.post('/', async (req, res) => {
   try {
     console.log("🔵 POST /api/books called");
     console.log("📝 Request body:", req.body);
-    const { title, year, image, userEmail, location, author, publisher, callNumber, category, subject, collectionType, sourceOfFunds, stock } = req.body;
+    const { title, year, image, userEmail, location, author, publisher, callNumber, classificationCode, category, subject, collectionType, sourceOfFunds, stock } = req.body;
     
     // Validate required fields
     console.log("🔍 Validating required fields...");
@@ -247,28 +247,21 @@ router.post('/', async (req, res) => {
       console.log("🚨 FINAL FALLBACK accession:", generatedAccessionNumber);
     }
 
-    // Auto-generate call number using new library format if not provided
+    // Generate the call number from the manually assigned classification.
     let generatedCallNumber = callNumber;
-    if (!generatedCallNumber || generatedCallNumber.trim() === '') {
-      try {
-        // New format: PREFIX.DDC-AUTHOR-CUTTER-TITLE-CUTTER-YEAR
-        // Example: F.500-SM33-H32-2020
-        generatedCallNumber = generateLibraryCallNumber(
-          collectionType || 'Circulation',
-          subject || category,
-          author,
-          title,
-          parseInt(year)
-        );
-        console.log(`📚 Generated library call number: ${generatedCallNumber}`);
-      } catch (ddcErr) {
-        console.warn('⚠️  Could not generate library call number:', ddcErr.message);
-        // Fallback to simple format if generation fails
-        const prefix = collectionType === 'Filipiniana' ? 'F' : collectionType === 'Reference' ? 'REF' : 'CIR';
-        const cutter = author ? author.substring(0, 1).toUpperCase() + '1' : 'UNK';
-        const yr = year || new Date().getFullYear();
-        generatedCallNumber = `${prefix}.000-${cutter}-${yr}`;
-      }
+    if (classificationCode !== undefined && typeof classificationCode !== 'string') {
+      return res.status(400).json({ error: 'Classification code must be a string.' });
+    }
+    if (classificationCode && classificationCode.trim()) {
+      generatedCallNumber = generateLibraryCallNumber(
+        classificationCode,
+        author,
+        title,
+        parseInt(year)
+      );
+      console.log(`📚 Generated library call number: ${generatedCallNumber}`);
+    } else if (!generatedCallNumber || generatedCallNumber.trim() === '') {
+      return res.status(400).json({ error: 'Classification code is required to generate a call number.' });
     } else {
       console.log(`📚 Using provided call number: ${generatedCallNumber}`);
     }
@@ -308,6 +301,7 @@ router.post('/', async (req, res) => {
       accessionNumber: generatedAccessionNumber,
       bookId: generatedBookId,
       callNumber: generatedCallNumber,
+      classificationCode: classificationCode || '',
       category,
       subject: subject || category,
       collectionType: collectionType || 'Circulation',
@@ -628,6 +622,7 @@ router.put('/archive/:id', async (req, res) => {
       image: book.image || null,
       accessionNumber: book.accessionNumber ? book.accessionNumber.trim() : '',
       callNumber: book.callNumber ? book.callNumber.trim() : '',
+      classificationCode: book.classificationCode || '',
       location: book.location && typeof book.location === 'object' ? {
         genreCode: book.location.genreCode || undefined,
         shelf: book.location.shelf || undefined,
@@ -661,6 +656,7 @@ router.put('/archive/:id', async (req, res) => {
         author: archivedBook.author,
         accessionNumber: archivedBook.accessionNumber,
         callNumber: archivedBook.callNumber,
+        classificationCode: archivedBook.classificationCode || '',
         location: archivedBook.location
       }, null, 2));
       return res.status(400).json({ 
@@ -1603,7 +1599,7 @@ router.get('/:id/copies', async (req, res) => {
 // Generic PUT endpoint for updating book fields (year, stock, etc)
 router.put('/:id', async (req, res) => {
   try {
-    const { title, author, publisher, year, stock, category, subject, collectionType, status, genre, image } = req.body;
+    const { title, author, publisher, year, stock, category, subject, collectionType, classificationCode, status, genre, image } = req.body;
 
     // First, get the current book to calculate borrowed count
     const currentBook = await Book.findById(req.params.id);
@@ -1638,15 +1634,20 @@ router.put('/:id', async (req, res) => {
     if (genre !== undefined) updateData.genre = genre;
     if (subject !== undefined) updateData.subject = subject;
     if (collectionType !== undefined) updateData.collectionType = collectionType;
+    if (classificationCode !== undefined && typeof classificationCode !== 'string') {
+      return res.status(400).json({ error: 'Classification code must be a string.' });
+    }
+    if (classificationCode !== undefined) updateData.classificationCode = classificationCode.trim();
 
     const callNumberInputsChanged =
       title !== undefined || author !== undefined || year !== undefined ||
-      category !== undefined || subject !== undefined || collectionType !== undefined;
+      category !== undefined || subject !== undefined || collectionType !== undefined ||
+      classificationCode !== undefined;
 
-    if (callNumberInputsChanged) {
+    const resolvedClassificationCode = classificationCode ?? currentBook.classificationCode;
+    if (callNumberInputsChanged && resolvedClassificationCode && resolvedClassificationCode.trim()) {
       updateData.callNumber = generateLibraryCallNumber(
-        collectionType ?? currentBook.collectionType ?? 'Circulation',
-        subject ?? currentBook.subject ?? category ?? currentBook.category,
+        resolvedClassificationCode,
         author ?? currentBook.author,
         title ?? currentBook.title,
         parseInt(year ?? currentBook.year)

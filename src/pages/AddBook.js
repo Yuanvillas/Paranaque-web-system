@@ -2,9 +2,11 @@ import React, { useState, useEffect } from "react";
 import logo from "../imgs/liblogo.png";
 import bookSubjects from "../data/bookSubjects.json";
 import cutterSanbornTable from "../data/cutterSanbornTable.json";
+import cutterSanbornOverrides from "../data/cutterSanbornOverrides.json";
+import API_BASE_URL from "../config/api";
 
 // Library Call Number Utility (mirrored from backend)
-// Format: PREFIX.DDC-AUTHOR-CUTTER-TITLE-CUTTER-YEAR
+// Format: CLASSIFICATION AUTHOR-CUTTER+TITLE-MARK YEAR
 
 // Author Cutter-Sanborn lookup is provided by src/data/cutterSanbornTable.json
 const normalizedCutterTable = new Map(
@@ -13,6 +15,7 @@ const normalizedCutterTable = new Map(
     value
   ])
 );
+const normalizedCutterOverrides = new Map(Object.entries(cutterSanbornOverrides));
 
 // Get cutter number from author's last name using Cutter Sanborn table
 const getAuthorCutter = (author) => {
@@ -44,6 +47,10 @@ const getAuthorCutter = (author) => {
   const isVowel = 'AEIOU'.includes(firstLetter);
   const prefixLength = isVowel ? 2 : 1;
   const cutterPrefix = lastName.substring(0, prefixLength);
+  const override = normalizedCutterOverrides.get(lastName);
+  if (override) {
+    return `${cutterPrefix.toUpperCase()}${override}`;
+  }
 
   for (let i = Math.min(lastName.length, 20); i >= prefixLength; i--) {
     const searchPrefix = lastName.substring(0, i);
@@ -56,36 +63,22 @@ const getAuthorCutter = (author) => {
   return `${cutterPrefix.toUpperCase()}000`;
 };
 
-const getTitleCutter = (title) => {
-  if (!title) return 'UNT';
+const getTitleMark = (title) => {
+  if (!title) return '';
 
   const words = title.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return 'UNT';
+  if (words.length === 0) return '';
 
-  let titleWord = words[0].toLowerCase();
-  if (['a', 'an', 'the'].includes(titleWord.replace(/[^a-z]/gi, '')) && words.length > 1) {
-    titleWord = words[1].toLowerCase();
+  let titleWord = words[0];
+  if (['a', 'an', 'the'].includes(titleWord.replace(/[^a-z]/gi, '').toLowerCase()) && words.length > 1) {
+    titleWord = words[1];
   }
 
-  titleWord = titleWord.replace(/[^a-z]/gi, '');
-  if (!titleWord) return 'UNT';
-
-  const firstLetter = titleWord.charAt(0).toUpperCase();
-  let cutterNumbers = '';
-  const simplifiedCutterTable = {
-    a: '1', b: '2', c: '3', d: '4', e: '5', f: '6', g: '7', h: '8', i: '9',
-    j: '1', k: '2', l: '3', m: '4', n: '5', o: '6', p: '7', q: '8', r: '9',
-    s: '1', t: '2', u: '3', v: '4', w: '5', x: '6', y: '7', z: '8'
-  };
-
-  if (titleWord.length > 1) cutterNumbers += simplifiedCutterTable[titleWord.charAt(1)] || '0';
-  if (titleWord.length > 2) cutterNumbers += simplifiedCutterTable[titleWord.charAt(2)] || '0';
-  if (cutterNumbers === '') cutterNumbers = '1';
-
-  return `${firstLetter}${cutterNumbers}`;
+  const firstLetter = titleWord.match(/[a-z]/i)?.[0];
+  return firstLetter ? firstLetter.toLowerCase() : '';
 };
 
-const generateLibraryCallNumber = (collectionType, subject, author, title, year) => {
+export const generateLibraryCallNumber = (classificationCode, collectionType, subject, author, title, year) => {
   const DDC_MAPPING = {
     '000 Computer science, knowledge & systems': '000',
     '010 Bibliographies': '010',
@@ -205,12 +198,15 @@ const generateLibraryCallNumber = (collectionType, subject, author, title, year)
   };
   const prefix = prefixMap[collectionType] || 'C';
   
-  // Get Cutter numbers from author and title
+  // Use the DDC form only for legacy callers that have no manual classification.
+  const classification = classificationCode?.trim()
+    ? classificationCode.trim().replace(/\s+/g, ' ')
+    : `${prefix}.${ddcCode}`;
   const authorCutter = getAuthorCutter(author);
-  const titleCutter = getTitleCutter(title);
+  const titleMark = getTitleMark(title);
   const publishYear = year || new Date().getFullYear();
   
-  return `${prefix}.${ddcCode}-${authorCutter}-${titleCutter}-${publishYear}`;
+  return `${classification} ${authorCutter}${titleMark} ${publishYear}`;
 };
 
 const AddBook = ({ onBookAdded }) => {
@@ -221,13 +217,14 @@ const AddBook = ({ onBookAdded }) => {
   const [newCategory, setNewCategory] = useState("");
   const [categories, setCategories] = useState(bookSubjects);
   const [nextAccessionNumber, setNextAccessionNumber] = useState("Calculating...");
-  const [nextCallNumber, setNextCallNumber] = useState("PREFIX.DDD-CCC-TTT-YYYY");
+  const [nextCallNumber, setNextCallNumber] = useState("Enter classification, author, title, and year");
   const [showDuplicateModal, setShowDuplicateModal] = useState(false);
   const [duplicateBook, setDuplicateBook] = useState(null);
 
   const [book, setBook] = useState({
     title: "",
     year: "",
+    classificationCode: "",
     genre: "",
     category: "",
     subject: "",
@@ -255,7 +252,7 @@ const AddBook = ({ onBookAdded }) => {
         console.log("📚 Fetching next accession number...");
         
         // Get all books to find the highest accession number
-        const response = await fetch("https://paranaque-web-system.onrender.com/api/books/?limit=9999");
+        const response = await fetch(`${API_BASE_URL}/api/books/?limit=9999`);
         const data = await response.json();
         
         const currentYear = new Date().getFullYear();
@@ -341,15 +338,18 @@ const AddBook = ({ onBookAdded }) => {
     const updatedBook = { ...book, [name]: value };
     setBook(updatedBook);
     
-    // Auto-update call number preview when subject, title, author, collectionType, or year changes
-    if (name === "subject" || name === "title" || name === "author" || name === "collectionType" || name === "year") {
-      const previewCallNumber = generateLibraryCallNumber(
-        updatedBook.collectionType || 'Circulation',
-        updatedBook.subject,
-        updatedBook.author,
-        updatedBook.title,
-        updatedBook.year ? parseInt(updatedBook.year) : new Date().getFullYear()
-      );
+    // Auto-update call number preview when classification or book details change
+    if (name === "classificationCode" || name === "subject" || name === "title" || name === "author" || name === "collectionType" || name === "year") {
+      const previewCallNumber = updatedBook.classificationCode.trim()
+        ? generateLibraryCallNumber(
+            updatedBook.classificationCode,
+            updatedBook.collectionType || 'Circulation',
+            updatedBook.subject,
+            updatedBook.author,
+            updatedBook.title,
+            updatedBook.year ? parseInt(updatedBook.year) : new Date().getFullYear()
+          )
+        : "Enter classification code";
       setNextCallNumber(previewCallNumber);
     }
   };
@@ -391,6 +391,11 @@ const AddBook = ({ onBookAdded }) => {
       alert("Author is required");
       return;
     }
+
+    if (!book.classificationCode || !book.classificationCode.trim()) {
+      alert("Classification code is required (for example: PL 704.9424)");
+      return;
+    }
     
     if (!book.year || !Number.isInteger(Number(book.year)) || book.year < 1000 || book.year > new Date().getFullYear() + 10) {
       alert("Please enter a valid year (between 1000 and " + (new Date().getFullYear() + 10) + ")");
@@ -429,7 +434,7 @@ const AddBook = ({ onBookAdded }) => {
   const checkDuplicate = async () => {
     try {
       console.log("🔍 Checking for duplicate books...");
-      const res = await fetch("https://paranaque-web-system.onrender.com/api/books/check-duplicate", {
+      const res = await fetch(`${API_BASE_URL}/api/books/check-duplicate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -470,7 +475,7 @@ const AddBook = ({ onBookAdded }) => {
 
     setLoading(true);
     try {
-      const res = await fetch(`https://paranaque-web-system.onrender.com/api/books/${duplicateBook.id}`, {
+      const res = await fetch(`${API_BASE_URL}/api/books/${duplicateBook.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ stock: currentStock + copiesToAdd })
@@ -488,6 +493,7 @@ const AddBook = ({ onBookAdded }) => {
       setBook({
         title: "",
         year: "",
+        classificationCode: "",
         genre: "",
         category: book.category,
         stock: "1",
@@ -517,6 +523,7 @@ const AddBook = ({ onBookAdded }) => {
     const payload = {
       title: book.title,
       year: parseInt(book.year),
+      classificationCode: book.classificationCode.trim(),
       author: book.author,
       publisher: book.publisher || "Unknown",
       category: book.category,
@@ -524,7 +531,7 @@ const AddBook = ({ onBookAdded }) => {
       collectionType: book.collectionType,
       sourceOfFunds: book.sourceOfFunds || null,
       stock: parseInt(book.stock) || 1,
-      callNumber: book.callNumber,
+      callNumber: nextCallNumber,
       location: {
         genreCode: book.subject.slice(0, 3).toUpperCase(),
         shelf: parseInt(book.location.shelf),
@@ -541,7 +548,7 @@ const AddBook = ({ onBookAdded }) => {
     });
 
     try {
-      const res = await fetch("https://paranaque-web-system.onrender.com/api/books", {
+      const res = await fetch(`${API_BASE_URL}/api/books`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
@@ -558,6 +565,7 @@ const AddBook = ({ onBookAdded }) => {
         setBook({
           title: "",
           year: "",
+          classificationCode: "",
           genre: "",
           category: book.category,  // Keep the selected category
           stock: "1",
@@ -597,6 +605,15 @@ const AddBook = ({ onBookAdded }) => {
 
       <form onSubmit={handleSubmit} style={styles.form} aria-label="Add Book Form">
 
+        <Input
+          label="Classification Code (Manual)"
+          name="classificationCode"
+          value={book.classificationCode}
+          onChange={handleChange}
+          placeholder="e.g., PL 704.9424"
+          required
+        />
+
         <div style={styles.inputGroup}>
           <label style={styles.label}>Call Number (Auto-Generated)</label>
           <input 
@@ -606,7 +623,7 @@ const AddBook = ({ onBookAdded }) => {
             style={{...styles.input, backgroundColor: '#f5f5f5', color: '#666', cursor: 'not-allowed'}}
             aria-label="Auto-generated call number"
           />
-          <small style={{color: '#999', marginTop: '5px', display: 'block'}}>Format: PREFIX.DDC-AUTHOR-CUTTER-TITLE-CUTTER-YEAR (e.g., F.500-SMI-O32-2020)</small>
+          <small style={{color: '#999', marginTop: '5px', display: 'block'}}>Format: Classification Author Cutter + lowercase title mark Year (e.g., PL 704.9424 K626s 1999)</small>
         </div>
 
         <div style={styles.inputGroup}>

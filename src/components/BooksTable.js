@@ -4,7 +4,7 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import Swal from 'sweetalert2';
 import './App.css';
-import AddBook from '../pages/AddBook';
+import AddBook, { generateLibraryCallNumber } from '../pages/AddBook';
 import API_BASE_URL from '../config/api';
 
 const BooksTable = () => {
@@ -264,6 +264,7 @@ const BooksTable = () => {
       year: book.year,
       stock: book.stock,
       category: book.category || '',
+      classificationCode: book.classificationCode || '',
       subject: book.subject || '',
       collectionType: book.collectionType || 'Circulation',
       sourceOfFunds: book.sourceOfFunds || '',
@@ -308,10 +309,28 @@ const BooksTable = () => {
       return;
     }
     
-    setEditForm(prev => ({
-      ...prev,
-      [name]: name === 'year' ? parseInt(value) : value
-    }));
+    setEditForm(prev => {
+      const updatedForm = {
+        ...prev,
+        [name]: name === 'year' ? parseInt(value) : value
+      };
+
+      if (
+        ['classificationCode', 'title', 'author', 'year'].includes(name) &&
+        updatedForm.classificationCode.trim()
+      ) {
+        updatedForm.callNumber = generateLibraryCallNumber(
+          updatedForm.classificationCode,
+          updatedForm.collectionType,
+          updatedForm.subject,
+          updatedForm.author,
+          updatedForm.title,
+          updatedForm.year || new Date().getFullYear()
+        );
+      }
+
+      return updatedForm;
+    });
   };
 
   const handleEditImageChange = (e) => {
@@ -1222,6 +1241,25 @@ const BooksTable = () => {
                 </div>
 
                 <div style={{ marginBottom: '15px' }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Classification Code (Manual)</label>
+                  <input
+                    type="text"
+                    name="classificationCode"
+                    value={editForm.classificationCode || ''}
+                    onChange={handleEditChange}
+                    placeholder="e.g., PL 704.9424"
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      border: '1px solid #ddd',
+                      borderRadius: '4px',
+                      boxSizing: 'border-box',
+                      fontSize: '14px'
+                    }}
+                  />
+                </div>
+
+                <div style={{ marginBottom: '15px' }}>
                   <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Author</label>
                   <input
                     type="text"
@@ -1409,7 +1447,7 @@ const BooksTable = () => {
                       cursor: 'not-allowed'
                     }}
                   />
-                  <small style={{ color: '#999', marginTop: '3px', display: 'block' }}>Format: PREFIX.DDC-AUTHOR-CUTTER-TITLE-CUTTER-YEAR (e.g., F.500-SMI-O32-2020). Regenerated from subject, author, and title.</small>
+                  <small style={{ color: '#999', marginTop: '3px', display: 'block' }}>Format: Classification Author Cutter + lowercase title mark Year (e.g., PL 704.9424 K626s 1999).</small>
                 </div>
 
                 <div style={{ marginBottom: '15px' }}>

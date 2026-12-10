@@ -90,21 +90,13 @@ const generateCallNumber = (category, author, sequenceNumber = 1) => {
 };
 
 const cutterSanbornTable = require('../../src/data/cutterSanbornTable.json');
+const cutterSanbornOverrides = require('../../src/data/cutterSanbornOverrides.json');
 const normalizedCutterTable = new Map(
   Object.entries(cutterSanbornTable).map(([key, value]) => [
     key.toLowerCase().replace(/[^a-z]/gi, ''),
     value
   ])
 );
-
-const CUTTER_TABLE = {
-  'a': '1', 'b': '2', 'c': '3', 'd': '4', 'e': '5',
-  'f': '6', 'g': '7', 'h': '8', 'i': '9', 'j': '1',
-  'k': '2', 'l': '3', 'm': '4', 'n': '5', 'o': '6',
-  'p': '7', 'q': '8', 'r': '9', 's': '1', 't': '2',
-  'u': '3', 'v': '4', 'w': '5', 'x': '6', 'y': '7',
-  'z': '8'
-};
 
 /**
  * Get author's last name as Cutter number
@@ -143,6 +135,10 @@ const getAuthorCutter = (author) => {
   const isVowel = 'AEIOU'.includes(firstLetter);
   const prefixLength = isVowel ? 2 : 1;
   const cutterPrefix = lastName.substring(0, prefixLength);
+  const override = cutterSanbornOverrides[lastName];
+  if (override) {
+    return `${cutterPrefix.toUpperCase()}${override}`;
+  }
 
   for (let i = Math.min(lastName.length, 20); i >= prefixLength; i--) {
     const searchPrefix = lastName.substring(0, i);
@@ -155,36 +151,19 @@ const getAuthorCutter = (author) => {
   return `${cutterPrefix.toUpperCase()}000`;
 };
 
-/**
- * Get a book title Cutter number.
- * Initial articles are ignored, and the first significant word is used.
- */
-const getTitleCutter = (title) => {
-  if (!title) return 'UNT';
+const getTitleMark = (title) => {
+  if (!title) return '';
 
   const words = title.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return 'UNT';
+  if (words.length === 0) return '';
 
-  let titleWord = words[0].toLowerCase();
-  if (['a', 'an', 'the'].includes(titleWord.replace(/[^a-z]/gi, '')) && words.length > 1) {
-    titleWord = words[1].toLowerCase();
+  let titleWord = words[0];
+  if (['a', 'an', 'the'].includes(titleWord.replace(/[^a-z]/gi, '').toLowerCase()) && words.length > 1) {
+    titleWord = words[1];
   }
 
-  titleWord = titleWord.replace(/[^a-z]/gi, '');
-  if (!titleWord) return 'UNT';
-
-  const firstLetter = titleWord.charAt(0).toUpperCase();
-  let cutterNumbers = '';
-
-  if (titleWord.length > 1) {
-    cutterNumbers += CUTTER_TABLE[titleWord.charAt(1)] || '0';
-  }
-  if (titleWord.length > 2) {
-    cutterNumbers += CUTTER_TABLE[titleWord.charAt(2)] || '0';
-  }
-
-  if (cutterNumbers === '') cutterNumbers = '1';
-  return `${firstLetter}${cutterNumbers}`;
+  const firstLetter = titleWord.match(/[a-z]/i)?.[0];
+  return firstLetter ? firstLetter.toLowerCase() : '';
 };
 
 /**
@@ -203,28 +182,21 @@ const getCollectionTypePrefix = (collectionType) => {
 };
 
 /**
- * Generate a library call number in the format: PREFIX.DDC-AUTHOR-CUTTER-TITLE-CUTTER-YEAR
- * Format: Prefix.DDD-CCC-TTT-YYYY
- * - Prefix: Collection type (F=Filipiniana, R=Reference, C=Circulation)
- * - DDD: Dewey Decimal Classification code (e.g., 500 for Science)
- * - CCC: Cutter number (e.g., R33 for Reyes - first letter + numeric codes)
- * - YYYY: Publication year
+ * Generate a call number in the format: CLASSIFICATION AUTHORTITLEMARK YEAR
  * 
- * @param {string} collectionType - The collection type (Filipiniana, Reference, Circulation)
- * @param {string} subject - The book subject/category
+ * @param {string} classificationCode - Manually assigned classification (e.g., 'PL 704.9424')
  * @param {string} author - The author name
  * @param {string} title - The book title
  * @param {number} year - The publication year
- * @returns {string} - The generated call number (e.g., 'F.500-R33-H32-2020')
+ * @returns {string} - The generated call number (e.g., 'PL 704.9424 K626s 1999')
  */
-const generateLibraryCallNumber = (collectionType, subject, author, title, year) => {
-  const prefix = getCollectionTypePrefix(collectionType);
-  const ddcCode = getDDCCode(subject);
+const generateLibraryCallNumber = (classificationCode, author, title, year) => {
+  const classification = classificationCode.trim().replace(/\s+/g, ' ');
   const authorCutter = getAuthorCutter(author);
-  const titleCutter = getTitleCutter(title);
+  const titleMark = getTitleMark(title);
   const publishYear = year || new Date().getFullYear();
-  
-  return `${prefix}.${ddcCode}-${authorCutter}-${titleCutter}-${publishYear}`;
+
+  return `${classification} ${authorCutter}${titleMark} ${publishYear}`;
 };
 
 module.exports = {
@@ -232,7 +204,7 @@ module.exports = {
   getDDCCode,
   getAuthorInitials,
   getAuthorCutter,
-  getTitleCutter,
+  getTitleMark,
   getCollectionTypePrefix,
   generateCallNumber,
   generateLibraryCallNumber
