@@ -2,11 +2,10 @@ import React, { useState, useEffect } from "react";
 import logo from "../imgs/liblogo.png";
 import bookSubjects from "../data/bookSubjects.json";
 import cutterSanbornTable from "../data/cutterSanbornTable.json";
-import cutterSanbornOverrides from "../data/cutterSanbornOverrides.json";
 import API_BASE_URL from "../config/api";
 
 // Library Call Number Utility (mirrored from backend)
-// Format: CLASSIFICATION AUTHOR-CUTTER+TITLE-MARK YEAR
+// Format: COLLECTION.DDC AUTHOR-CUTTER+TITLE-MARK YEAR
 
 // Author Cutter-Sanborn lookup is provided by src/data/cutterSanbornTable.json
 const normalizedCutterTable = new Map(
@@ -15,8 +14,6 @@ const normalizedCutterTable = new Map(
     value
   ])
 );
-const normalizedCutterOverrides = new Map(Object.entries(cutterSanbornOverrides));
-
 // Get cutter number from author's last name using Cutter Sanborn table
 const getAuthorCutter = (author) => {
   if (!author) return 'UNK';
@@ -47,11 +44,6 @@ const getAuthorCutter = (author) => {
   const isVowel = 'AEIOU'.includes(firstLetter);
   const prefixLength = isVowel ? 2 : 1;
   const cutterPrefix = lastName.substring(0, prefixLength);
-  const override = normalizedCutterOverrides.get(lastName);
-  if (override) {
-    return `${cutterPrefix.toUpperCase()}${override}`;
-  }
-
   for (let i = Math.min(lastName.length, 20); i >= prefixLength; i--) {
     const searchPrefix = lastName.substring(0, i);
     const cutterNumber = normalizedCutterTable.get(searchPrefix);
@@ -78,7 +70,7 @@ const getTitleMark = (title) => {
   return firstLetter ? firstLetter.toLowerCase() : '';
 };
 
-export const generateLibraryCallNumber = (classificationCode, collectionType, subject, author, title, year) => {
+export const generateLibraryCallNumber = (collectionType, subject, author, title, year) => {
   const DDC_MAPPING = {
     '000 Computer science, knowledge & systems': '000',
     '010 Bibliographies': '010',
@@ -188,7 +180,7 @@ export const generateLibraryCallNumber = (classificationCode, collectionType, su
   };
   
   // Get DDC code
-  const ddcCode = DDC_MAPPING[subject] || '000';
+  const ddcCode = /^\d{3}\b/.exec(subject || '')?.[0] || DDC_MAPPING[subject] || '000';
   
   // Get collection type prefix
   const prefixMap = {
@@ -198,10 +190,7 @@ export const generateLibraryCallNumber = (classificationCode, collectionType, su
   };
   const prefix = prefixMap[collectionType] || 'C';
   
-  // Use the DDC form only for legacy callers that have no manual classification.
-  const classification = classificationCode?.trim()
-    ? classificationCode.trim().replace(/\s+/g, ' ')
-    : `${prefix}.${ddcCode}`;
+  const classification = `${prefix}.${ddcCode}`;
   const authorCutter = getAuthorCutter(author);
   const titleMark = getTitleMark(title);
   const publishYear = year || new Date().getFullYear();
@@ -217,14 +206,13 @@ const AddBook = ({ onBookAdded }) => {
   const [newCategory, setNewCategory] = useState("");
   const [categories, setCategories] = useState(bookSubjects);
   const [nextAccessionNumber, setNextAccessionNumber] = useState("Calculating...");
-  const [nextCallNumber, setNextCallNumber] = useState("Enter classification, author, title, and year");
+  const [nextCallNumber, setNextCallNumber] = useState("Choose a subject, author, title, and year");
   const [showDuplicateModal, setShowDuplicateModal] = useState(false);
   const [duplicateBook, setDuplicateBook] = useState(null);
 
   const [book, setBook] = useState({
     title: "",
     year: "",
-    classificationCode: "",
     genre: "",
     category: "",
     subject: "",
@@ -238,7 +226,6 @@ const AddBook = ({ onBookAdded }) => {
     author: "",
     publisher: "",
     accessionNumber: "",
-    callNumber: "",
     image: null
   });
 
@@ -338,19 +325,14 @@ const AddBook = ({ onBookAdded }) => {
     const updatedBook = { ...book, [name]: value };
     setBook(updatedBook);
     
-    // Auto-update call number preview when classification or book details change
-    if (name === "classificationCode" || name === "subject" || name === "title" || name === "author" || name === "collectionType" || name === "year") {
-      const previewCallNumber = updatedBook.classificationCode.trim()
-        ? generateLibraryCallNumber(
-            updatedBook.classificationCode,
-            updatedBook.collectionType || 'Circulation',
-            updatedBook.subject,
-            updatedBook.author,
-            updatedBook.title,
-            updatedBook.year ? parseInt(updatedBook.year) : new Date().getFullYear()
-          )
-        : "Enter classification code";
-      setNextCallNumber(previewCallNumber);
+    if (["subject", "category", "title", "author", "collectionType", "year"].includes(name)) {
+      setNextCallNumber(generateLibraryCallNumber(
+        updatedBook.collectionType || 'Circulation',
+        updatedBook.subject || updatedBook.category,
+        updatedBook.author,
+        updatedBook.title,
+        updatedBook.year ? parseInt(updatedBook.year) : new Date().getFullYear()
+      ));
     }
   };
 
@@ -360,6 +342,13 @@ const AddBook = ({ onBookAdded }) => {
         const subject = newCategory.trim();
         setCategories([...categories, subject]);
         setBook({ ...book, category: subject, subject });
+        setNextCallNumber(generateLibraryCallNumber(
+          book.collectionType,
+          subject,
+          book.author,
+          book.title,
+          book.year ? parseInt(book.year) : new Date().getFullYear()
+        ));
         setNewCategory("");
         setShowCategoryModal(false);
       } else {
@@ -392,11 +381,6 @@ const AddBook = ({ onBookAdded }) => {
       return;
     }
 
-    if (!book.classificationCode || !book.classificationCode.trim()) {
-      alert("Classification code is required (for example: PL 704.9424)");
-      return;
-    }
-    
     if (!book.year || !Number.isInteger(Number(book.year)) || book.year < 1000 || book.year > new Date().getFullYear() + 10) {
       alert("Please enter a valid year (between 1000 and " + (new Date().getFullYear() + 10) + ")");
       return;
@@ -493,7 +477,6 @@ const AddBook = ({ onBookAdded }) => {
       setBook({
         title: "",
         year: "",
-        classificationCode: "",
         genre: "",
         category: book.category,
         stock: "1",
@@ -501,7 +484,6 @@ const AddBook = ({ onBookAdded }) => {
         author: "",
         publisher: "",
         accessionNumber: "",
-        callNumber: "",
         image: null
       });
       setPreview(null);
@@ -523,7 +505,6 @@ const AddBook = ({ onBookAdded }) => {
     const payload = {
       title: book.title,
       year: parseInt(book.year),
-      classificationCode: book.classificationCode.trim(),
       author: book.author,
       publisher: book.publisher || "Unknown",
       category: book.category,
@@ -531,7 +512,6 @@ const AddBook = ({ onBookAdded }) => {
       collectionType: book.collectionType,
       sourceOfFunds: book.sourceOfFunds || null,
       stock: parseInt(book.stock) || 1,
-      callNumber: nextCallNumber,
       location: {
         genreCode: book.subject.slice(0, 3).toUpperCase(),
         shelf: parseInt(book.location.shelf),
@@ -565,7 +545,6 @@ const AddBook = ({ onBookAdded }) => {
         setBook({
           title: "",
           year: "",
-          classificationCode: "",
           genre: "",
           category: book.category,  // Keep the selected category
           stock: "1",
@@ -573,7 +552,6 @@ const AddBook = ({ onBookAdded }) => {
           author: "",
           publisher: "",
           accessionNumber: "",
-          callNumber: "",
           image: null
         });
         setPreview(null);
@@ -605,15 +583,6 @@ const AddBook = ({ onBookAdded }) => {
 
       <form onSubmit={handleSubmit} style={styles.form} aria-label="Add Book Form">
 
-        <Input
-          label="Classification Code (Manual)"
-          name="classificationCode"
-          value={book.classificationCode}
-          onChange={handleChange}
-          placeholder="e.g., PL 704.9424"
-          required
-        />
-
         <div style={styles.inputGroup}>
           <label style={styles.label}>Call Number (Auto-Generated)</label>
           <input 
@@ -623,7 +592,7 @@ const AddBook = ({ onBookAdded }) => {
             style={{...styles.input, backgroundColor: '#f5f5f5', color: '#666', cursor: 'not-allowed'}}
             aria-label="Auto-generated call number"
           />
-          <small style={{color: '#999', marginTop: '5px', display: 'block'}}>Format: Classification Author Cutter + lowercase title mark Year (e.g., PL 704.9424 K626s 1999)</small>
+          <small style={{color: '#999', marginTop: '5px', display: 'block'}}>Generated from collection type, subject, author Cutter table, title mark, and year.</small>
         </div>
 
         <div style={styles.inputGroup}>

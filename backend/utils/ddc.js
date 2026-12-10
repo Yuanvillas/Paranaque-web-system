@@ -26,29 +26,21 @@ const DDC_MAPPING = {
 };
 
 /**
- * Get DDC code for a category
- * @param {string} category - The book category
+ * Get DDC code for a subject label or legacy category
+ * @param {string} category - The book subject or category
  * @returns {string} - The DDC code (e.g., '500', '510', etc.)
  */
 const getDDCCode = (category) => {
   if (!category) return DDC_MAPPING.Default;
   
   const trimmedCategory = category.trim();
+  const subjectCode = /^\d{3}\b/.exec(trimmedCategory);
+  if (subjectCode) return subjectCode[0];
   
-  // Check for exact match first
-  if (DDC_MAPPING[trimmedCategory]) {
-    return DDC_MAPPING[trimmedCategory];
-  }
-  
-  // Check for partial match (case-insensitive)
-  const lowerCategory = trimmedCategory.toLowerCase();
-  for (const [key, code] of Object.entries(DDC_MAPPING)) {
-    if (key.toLowerCase().includes(lowerCategory) || lowerCategory.includes(key.toLowerCase())) {
-      return code;
-    }
-  }
-  
-  return DDC_MAPPING.Default;
+  const matchingEntry = Object.entries(DDC_MAPPING).find(
+    ([key]) => key.toLowerCase() === trimmedCategory.toLowerCase()
+  );
+  return matchingEntry ? matchingEntry[1] : DDC_MAPPING.Default;
 };
 
 /**
@@ -90,7 +82,6 @@ const generateCallNumber = (category, author, sequenceNumber = 1) => {
 };
 
 const cutterSanbornTable = require('../../src/data/cutterSanbornTable.json');
-const cutterSanbornOverrides = require('../../src/data/cutterSanbornOverrides.json');
 const normalizedCutterTable = new Map(
   Object.entries(cutterSanbornTable).map(([key, value]) => [
     key.toLowerCase().replace(/[^a-z]/gi, ''),
@@ -135,10 +126,6 @@ const getAuthorCutter = (author) => {
   const isVowel = 'AEIOU'.includes(firstLetter);
   const prefixLength = isVowel ? 2 : 1;
   const cutterPrefix = lastName.substring(0, prefixLength);
-  const override = cutterSanbornOverrides[lastName];
-  if (override) {
-    return `${cutterPrefix.toUpperCase()}${override}`;
-  }
 
   for (let i = Math.min(lastName.length, 20); i >= prefixLength; i--) {
     const searchPrefix = lastName.substring(0, i);
@@ -182,16 +169,17 @@ const getCollectionTypePrefix = (collectionType) => {
 };
 
 /**
- * Generate a call number in the format: CLASSIFICATION AUTHORTITLEMARK YEAR
+ * Generate a call number in the format: COLLECTION.DDC AUTHORTITLEMARK YEAR
  * 
- * @param {string} classificationCode - Manually assigned classification (e.g., 'PL 704.9424')
+ * @param {string} collectionType - The collection type
+ * @param {string} subject - The DDC subject or legacy category
  * @param {string} author - The author name
  * @param {string} title - The book title
  * @param {number} year - The publication year
- * @returns {string} - The generated call number (e.g., 'PL 704.9424 K626s 1999')
+ * @returns {string} - The generated call number (e.g., 'F.740 K51s 1999')
  */
-const generateLibraryCallNumber = (classificationCode, author, title, year) => {
-  const classification = classificationCode.trim().replace(/\s+/g, ' ');
+const generateLibraryCallNumber = (collectionType, subject, author, title, year) => {
+  const classification = `${getCollectionTypePrefix(collectionType)}.${getDDCCode(subject)}`;
   const authorCutter = getAuthorCutter(author);
   const titleMark = getTitleMark(title);
   const publishYear = year || new Date().getFullYear();

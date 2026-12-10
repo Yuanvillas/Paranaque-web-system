@@ -49,12 +49,6 @@ const archivedBookSchema = new mongoose.Schema({
     trim: true,
     default: null
   },
-  classificationCode: {
-    type: String,
-    required: false,
-    trim: true,
-    default: ''
-  },
   location: {
     genreCode: { type: String, required: false },
     shelf: { type: Number, required: false },

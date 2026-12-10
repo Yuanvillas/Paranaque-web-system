@@ -264,12 +264,17 @@ const BooksTable = () => {
       year: book.year,
       stock: book.stock,
       category: book.category || '',
-      classificationCode: book.classificationCode || '',
       subject: book.subject || '',
       collectionType: book.collectionType || 'Circulation',
       sourceOfFunds: book.sourceOfFunds || '',
       accessionNumber: book.accessionNumber || '',
-      callNumber: book.callNumber || '',
+      callNumber: generateLibraryCallNumber(
+        book.collectionType || 'Circulation',
+        book.subject || book.category,
+        book.author || '',
+        book.title || '',
+        book.year || new Date().getFullYear()
+      ),
       image: book.image || null,
       status: book.status || 'Available'
     });
@@ -315,14 +320,10 @@ const BooksTable = () => {
         [name]: name === 'year' ? parseInt(value) : value
       };
 
-      if (
-        ['classificationCode', 'title', 'author', 'year'].includes(name) &&
-        updatedForm.classificationCode.trim()
-      ) {
+      if (['title', 'author', 'year', 'subject', 'category', 'collectionType'].includes(name)) {
         updatedForm.callNumber = generateLibraryCallNumber(
-          updatedForm.classificationCode,
           updatedForm.collectionType,
-          updatedForm.subject,
+          updatedForm.subject || updatedForm.category,
           updatedForm.author,
           updatedForm.title,
           updatedForm.year || new Date().getFullYear()
@@ -1241,25 +1242,6 @@ const BooksTable = () => {
                 </div>
 
                 <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Classification Code (Manual)</label>
-                  <input
-                    type="text"
-                    name="classificationCode"
-                    value={editForm.classificationCode || ''}
-                    onChange={handleEditChange}
-                    placeholder="e.g., PL 704.9424"
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px',
-                      boxSizing: 'border-box',
-                      fontSize: '14px'
-                    }}
-                  />
-                </div>
-
-                <div style={{ marginBottom: '15px' }}>
                   <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Author</label>
                   <input
                     type="text"
@@ -1447,7 +1429,7 @@ const BooksTable = () => {
                       cursor: 'not-allowed'
                     }}
                   />
-                  <small style={{ color: '#999', marginTop: '3px', display: 'block' }}>Format: Classification Author Cutter + lowercase title mark Year (e.g., PL 704.9424 K626s 1999).</small>
+                  <small style={{ color: '#999', marginTop: '3px', display: 'block' }}>Generated from collection type, subject, author Cutter table, title mark, and year.</small>
                 </div>
 
                 <div style={{ marginBottom: '15px' }}>

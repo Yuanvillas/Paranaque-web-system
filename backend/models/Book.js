@@ -81,11 +81,6 @@ const bookSchema = new mongoose.Schema({
     type: String,
     required: false,
   },
-  classificationCode: {
-    type: String,
-    trim: true,
-    required: false,
-  },
   category: {
     type: String,
     required: false,

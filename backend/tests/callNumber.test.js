@@ -6,15 +6,15 @@ const {
   generateLibraryCallNumber
 } = require('../utils/ddc');
 
-test('generates the provided call number format with the verified Kintanar override', () => {
+test('generates the call number from collection, DDC subject, and Cutter table', () => {
   const author = 'Kintanar, Thelma B., Ventura, Sylvia Mendez';
   const title = 'Self-Portraits: Twelve Filipina Artists Speak';
 
-  assert.equal(getAuthorCutter(author), 'K626');
+  assert.equal(getAuthorCutter(author), 'K51');
   assert.equal(getTitleMark(title), 's');
   assert.equal(
-    generateLibraryCallNumber('PL 704.9424', author, title, 1999),
-    'PL 704.9424 K626s 1999'
+    generateLibraryCallNumber('Filipiniana', '740 Drawing & decorative arts', author, title, 1999),
+    'F.740 K51s 1999'
   );
 });
 
