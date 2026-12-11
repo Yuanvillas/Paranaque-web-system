@@ -92,8 +92,8 @@ const bookSchema = new mongoose.Schema({
   collectionType: {
     type: String,
     required: false,
-    enum: ['Filipiniana', 'Reference', 'Circulation'],
-    default: 'Circulation'
+    enum: ['Filipiniana', "Children's", 'Reference & General', 'Information Technology', 'Reference', 'Circulation'],
+    default: 'Reference & General'
   },
   sourceOfFunds: {
     type: String,

@@ -43,6 +43,9 @@ function extractCollectionType(query) {
   
   // Check for specific collection types
   if (queryLower.includes('filipiniana')) return 'Filipiniana';
+  if (queryLower.includes("children")) return "Children's";
+  if (queryLower.includes('reference') || queryLower.includes('general')) return 'Reference & General';
+  if (queryLower.includes('information technology') || queryLower.includes('it')) return 'Information Technology';
   if (queryLower.includes('reference')) return 'Reference';
   if (queryLower.includes('circulation')) return 'Circulation';
   

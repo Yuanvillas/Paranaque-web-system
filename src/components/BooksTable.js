@@ -90,7 +90,7 @@ const BooksTable = () => {
         'Year': book.year,
         'Category': book.category,
         'Subject': book.subject || book.category,
-        'Collection Type': book.collectionType || 'Circulation',
+        'Collection Type': book.collectionType || 'Reference & General',
         'Source of Funds': book.sourceOfFunds || 'Not specified',
         'Accession Number': book.accessionNumber,
         'Call Number': book.callNumber,
@@ -190,7 +190,7 @@ const BooksTable = () => {
     const matchesBookStatus = filterBookStatus === "all" || (book.status || "Available").toLowerCase() === filterBookStatus.toLowerCase();
     
     // Apply collection type filter
-    const matchesCollectionType = filterCollectionType === "all" || (book.collectionType || "Circulation").toLowerCase() === filterCollectionType.toLowerCase();
+    const matchesCollectionType = filterCollectionType === "all" || (book.collectionType || "Reference & General").toLowerCase() === filterCollectionType.toLowerCase();
     
     return matchesSearch && matchesCategory && matchesYear && matchesBookStatus && matchesCollectionType;
   });
@@ -265,11 +265,11 @@ const BooksTable = () => {
       stock: book.stock,
       category: book.category || '',
       subject: book.subject || '',
-      collectionType: book.collectionType || 'Circulation',
+      collectionType: book.collectionType || 'Reference & General',
       sourceOfFunds: book.sourceOfFunds || '',
       accessionNumber: book.accessionNumber || '',
       callNumber: generateLibraryCallNumber(
-        book.collectionType || 'Circulation',
+        book.collectionType || 'Reference & General',
         book.subject || book.category,
         book.author || '',
         book.title || '',
@@ -636,7 +636,7 @@ const BooksTable = () => {
           }}
         >
           <option value="all">All Collections</option>
-          {[...new Set(books.map(b => b.collectionType || 'Circulation').filter(Boolean))].sort().map(col => (
+          {[...new Set(books.map(b => b.collectionType || 'Reference & General').filter(Boolean))].sort().map(col => (
             <option key={col} value={col}>{col}</option>
           ))}
         </select>
@@ -841,7 +841,7 @@ const BooksTable = () => {
                       <td>{book.year}</td>
                       <td>{book.category}</td>
                       <td>{book.subject || book.category || '-'}</td>
-                      <td>{book.collectionType || 'Circulation'}</td>
+                      <td>{book.collectionType || 'Reference & General'}</td>
                       <td>{book.sourceOfFunds || 'Not specified'}</td>
                       <td>{book.author}</td>
                       <td>{book.accessionNumber}</td>
@@ -1466,8 +1466,9 @@ const BooksTable = () => {
                     }}
                   >
                     <option value="Filipiniana">Filipiniana</option>
-                    <option value="Reference">Reference</option>
-                    <option value="Circulation">Circulation</option>
+                    <option value="Children's">Children's</option>
+                    <option value="Reference & General">Reference & General</option>
+                    <option value="Information Technology">Information Technology</option>
                   </select>
                 </div>
 

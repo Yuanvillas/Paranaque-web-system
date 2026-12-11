@@ -71,7 +71,7 @@ test("opens full book details from a bookmark card", async () => {
           year: 2020,
           accessionNumber: "2020-001",
           callNumber: "FIC WRI",
-          collectionType: "Circulation",
+          collectionType: "Reference & General",
           sourceOfFunds: "Donation",
           stock: 3,
           availableStock: 2,

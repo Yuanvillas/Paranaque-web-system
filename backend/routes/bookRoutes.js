@@ -248,7 +248,7 @@ router.post('/', async (req, res) => {
     }
 
     const generatedCallNumber = generateLibraryCallNumber(
-      collectionType || 'Circulation',
+      collectionType || 'Reference & General',
       subject || category,
       author,
       title,
@@ -293,7 +293,7 @@ router.post('/', async (req, res) => {
       callNumber: generatedCallNumber,
       category,
       subject: subject || category,
-      collectionType: collectionType || 'Circulation',
+      collectionType: collectionType || 'Reference & General',
       sourceOfFunds: sourceOfFunds || null,
       stock: parseInt(stock) || 1,
       availableStock: parseInt(stock) || 1,

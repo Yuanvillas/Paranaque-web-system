@@ -185,6 +185,10 @@ export const generateLibraryCallNumber = (collectionType, subject, author, title
   // Get collection type prefix
   const prefixMap = {
     'Filipiniana': 'F',
+    "Children's": 'CH',
+    'Children': 'CH',
+    'Reference & General': 'RG',
+    'Information Technology': 'IT',
     'Reference': 'R',
     'Circulation': 'C'
   };
@@ -217,7 +221,7 @@ const AddBook = ({ onBookAdded }) => {
     category: "",
     subject: "",
     stock: "1",
-    collectionType: "Circulation",
+    collectionType: "Reference & General",
     sourceOfFunds: "",
     location: {
       shelf: "",
@@ -327,7 +331,7 @@ const AddBook = ({ onBookAdded }) => {
     
     if (["subject", "category", "title", "author", "collectionType", "year"].includes(name)) {
       setNextCallNumber(generateLibraryCallNumber(
-        updatedBook.collectionType || 'Circulation',
+        updatedBook.collectionType || 'Reference & General',
         updatedBook.subject || updatedBook.category,
         updatedBook.author,
         updatedBook.title,
@@ -650,7 +654,7 @@ const AddBook = ({ onBookAdded }) => {
           name="collectionType" 
           value={book.collectionType} 
           onChange={handleChange} 
-          options={['Filipiniana', 'Reference', 'Circulation']} 
+          options={['Filipiniana', "Children's", 'Reference & General', 'Information Technology']} 
           required 
         />
 

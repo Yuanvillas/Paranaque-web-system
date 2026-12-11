@@ -161,6 +161,10 @@ const getTitleMark = (title) => {
 const getCollectionTypePrefix = (collectionType) => {
   const prefixMap = {
     'Filipiniana': 'F',
+    "Children's": 'CH',
+    'Children': 'CH',
+    'Reference & General': 'RG',
+    'Information Technology': 'IT',
     'Reference': 'R',
     'Circulation': 'C'
   };
