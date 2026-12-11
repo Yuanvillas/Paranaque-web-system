@@ -43,6 +43,7 @@ test('preserves detailed DDC subdivisions such as Philippine history', () => {
 test('extracts 3-digit and decimal DDC codes for searchable subjects', () => {
   assert.equal(getDDCCode('994 History of Australia'), '994');
   assert.equal(getDDCCode('959.9 History of Philippines'), '959.9');
+  assert.equal(getDDCCode('709.2 History, geographic treatment, and biography of artists'), '709.2');
   assert.equal(getDDCCode('040 Unassigned'), '040');
 });
 
