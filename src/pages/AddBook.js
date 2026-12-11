@@ -813,27 +813,67 @@ const Select = ({ label, name, value, onChange, options, required = false }) => 
 );
 
 const DDCSubjectSelect = ({ label, name, value, onChange, options, required = false }) => (
-  <div style={styles.inputGroup}>
-    <label style={styles.label}>{label}</label>
-    <input
-      type="text"
-      list="ddc-subjects"
-      name={name}
-      value={value}
-      onChange={onChange}
-      required={required}
-      placeholder="Search DDC code or subject"
-      autoComplete="off"
-      aria-label={label}
-      style={styles.input}
-    />
-    <datalist id="ddc-subjects">
-      {options.map((opt) => (
-        <option key={opt} value={opt} />
-      ))}
-    </datalist>
-  </div>
+  <DDCSubjectSearch
+    label={label}
+    name={name}
+    value={value}
+    onChange={onChange}
+    options={options}
+    required={required}
+  />
 );
+
+const DDCSubjectSearch = ({ label, name, value, onChange, options, required = false }) => {
+  const [isOpen, setIsOpen] = React.useState(false);
+  const searchText = value.trim().toLowerCase();
+  const matches = options
+    .filter((option) => option.toLowerCase().includes(searchText))
+    .slice(0, 20);
+
+  const selectOption = (option) => {
+    onChange({ target: { name, value: option } });
+    setIsOpen(false);
+  };
+
+  return (
+    <div style={{ ...styles.inputGroup, position: "relative" }}>
+      <label style={styles.label}>{label}</label>
+      <input
+        type="text"
+        name={name}
+        value={value}
+        onChange={(event) => {
+          onChange(event);
+          setIsOpen(true);
+        }}
+        onFocus={() => setIsOpen(true)}
+        onBlur={() => window.setTimeout(() => setIsOpen(false), 120)}
+        required={required}
+        placeholder="Search DDC code or subject"
+        autoComplete="off"
+        aria-label={label}
+        style={styles.input}
+      />
+      {isOpen && (
+        <div style={styles.ddcDropdown}>
+          {matches.length > 0 ? matches.map((option) => (
+            <button
+              key={option}
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => selectOption(option)}
+              style={styles.ddcOption}
+            >
+              {option}
+            </button>
+          )) : (
+            <div style={styles.ddcEmpty}>No matching DDC subject</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const styles = {
   container: { display: "flex", flexDirection: "column", alignItems: "center", padding: "30px", minHeight: "100%", width: "100%", visibility: "visible", opacity: 1 },
@@ -844,6 +884,9 @@ const styles = {
   inputGroup: { marginBottom: "15px", width: "104%" },
   label: { display: "block", marginBottom: "6px", fontWeight: "600" },
   input: { width: "100%", padding: "8px", borderRadius: "5px", border: "1px solid #ccc", visibility: "visible" },
+  ddcDropdown: { position: "absolute", top: "64px", left: 0, right: "-4%", zIndex: 20, maxHeight: "220px", overflowY: "auto", background: "#fff", border: "1px solid #ccc", borderRadius: "5px", boxShadow: "0 4px 12px rgba(0,0,0,0.12)" },
+  ddcOption: { width: "100%", padding: "9px 10px", border: "none", borderBottom: "1px solid #eee", background: "#fff", textAlign: "left", cursor: "pointer", fontSize: "14px" },
+  ddcEmpty: { padding: "10px", color: "#777", fontSize: "14px" },
   preview: { width: "100%", marginTop: "10px", borderRadius: "5px" },
   submitBtn: { width: "100%", padding: "12px", backgroundColor: "#1dbf73", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "600", pointerEvents: "auto", visibility: "visible" },
   addCategoryBtn: { width: "104%", padding: "10px", backgroundColor: "#17a2b8", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "600", marginTop: "-10px", marginBottom: "15px", pointerEvents: "auto", visibility: "visible" },
