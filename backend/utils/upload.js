@@ -1,10 +1,29 @@
 require("dotenv").config();
 
-async function uploadBase64ToSupabase(base64Data, bucket, path) {
+function sanitizeStoragePath(storagePath) {
+  const segments = String(storagePath)
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => segment
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9._-]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^[.-]+|[.-]+$/g, ''));
+
+  if (segments.length === 0 || segments.some((segment) => !segment || segment === '.' || segment === '..')) {
+    throw new Error('Invalid storage object path');
+  }
+
+  return segments.join('/');
+}
+
+async function uploadBase64ToSupabase(base64Data, bucket, requestedPath) {
   if (!base64Data) return "";
 
   const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  const storagePath = sanitizeStoragePath(requestedPath);
 
   if (!supabaseUrl || !supabaseAnonKey) {
     console.error("Missing Supabase credentials");
@@ -15,7 +34,7 @@ async function uploadBase64ToSupabase(base64Data, bucket, path) {
   const buffer = Buffer.from(base64Clean, "base64");
 
   try {
-    const uploadResponse = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${path}`, {
+    const uploadResponse = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${storagePath}`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${supabaseAnonKey}`,
@@ -32,7 +51,7 @@ async function uploadBase64ToSupabase(base64Data, bucket, path) {
       throw new Error(`Upload failed: ${uploadResponse.status} ${errorText}`);
     }
 
-    const publicUrl = `${supabaseUrl}/storage/v1/object/public/${bucket}/${path}`;
+    const publicUrl = `${supabaseUrl}/storage/v1/object/public/${bucket}/${storagePath}`;
     console.log(`✅ Image uploaded successfully to: ${publicUrl}`);
     return publicUrl;
   } catch (err) {
@@ -70,4 +89,4 @@ function getFullImageUrl(imageField) {
   }
 }
 
-module.exports = { uploadBase64ToSupabase, getFullImageUrl };
+module.exports = { uploadBase64ToSupabase, getFullImageUrl, sanitizeStoragePath };
