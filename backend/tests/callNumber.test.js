@@ -38,3 +38,9 @@ test('preserves detailed DDC subdivisions such as Philippine history', () => {
   assert.equal(callNumber.startsWith('F.959.9 '), true);
   assert.equal(callNumber.endsWith(' 2026'), true);
 });
+
+test('extracts 3-digit and decimal DDC codes for searchable subjects', () => {
+  assert.equal(getDDCCode('994 History of Australia'), '994');
+  assert.equal(getDDCCode('959.9 History of Philippines'), '959.9');
+  assert.equal(getDDCCode('040 Unassigned'), '040');
+});

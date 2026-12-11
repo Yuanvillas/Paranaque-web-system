@@ -632,7 +632,14 @@ const AddBook = ({ onBookAdded }) => {
           }
         }} required />
 
-        <Select label="Subject" name="subject" value={book.subject} onChange={handleChange} options={categories} required />
+        <DDCSubjectSelect
+          label="Subject"
+          name="subject"
+          value={book.subject}
+          onChange={handleChange}
+          options={categories}
+          required
+        />
 
         <button type="button" onClick={() => setShowCategoryModal(true)} style={styles.addCategoryBtn}>
           + Add New Subject
@@ -802,6 +809,29 @@ const Select = ({ label, name, value, onChange, options, required = false }) => 
         <option key={opt} value={opt}>{opt}</option>
       ))}
     </select>
+  </div>
+);
+
+const DDCSubjectSelect = ({ label, name, value, onChange, options, required = false }) => (
+  <div style={styles.inputGroup}>
+    <label style={styles.label}>{label}</label>
+    <input
+      type="text"
+      list="ddc-subjects"
+      name={name}
+      value={value}
+      onChange={onChange}
+      required={required}
+      placeholder="Search DDC code or subject"
+      autoComplete="off"
+      aria-label={label}
+      style={styles.input}
+    />
+    <datalist id="ddc-subjects">
+      {options.map((opt) => (
+        <option key={opt} value={opt} />
+      ))}
+    </datalist>
   </div>
 );
 
