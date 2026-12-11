@@ -10,6 +10,7 @@ const path = require('path');
 
 // Load routes
 const bookRoutes = require('./routes/bookRoutes');
+const ddcRoutes = require('./routes/ddcRoutes');
 const authRoutes = require('./routes/authRoutes');
 const logRoutes = require('./routes/logRoutes');
 const transactionRoutes = require('./routes/transactionRoutes');
@@ -180,6 +181,7 @@ app.get('/test', (req, res) => {
 
 // API routes
 app.use("/api/books", bookRoutes);
+app.use("/api/ddc", ddcRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/logs", logRoutes);
 app.use("/api/transactions", transactionRoutes);

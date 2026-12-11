@@ -208,6 +208,7 @@ const AddBook = ({ onBookAdded }) => {
   const [successMessage, setSuccessMessage] = useState("Book Added Successfully!");
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [newCategory, setNewCategory] = useState("");
+  const [newDDCCode, setNewDDCCode] = useState("");
   const [categories, setCategories] = useState(bookSubjects);
   const [nextAccessionNumber, setNextAccessionNumber] = useState("Calculating...");
   const [nextCallNumber, setNextCallNumber] = useState("Choose a subject, author, title, and year");
@@ -235,6 +236,29 @@ const AddBook = ({ onBookAdded }) => {
 
   const [preview, setPreview] = useState(null);
   const [base64Image, setBase64Image] = useState("");
+
+  useEffect(() => {
+    const fetchCustomSubjects = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/ddc`);
+        const data = await response.json();
+        if (response.ok && Array.isArray(data.subjects)) {
+          const customLabels = data.subjects.map((subject) => subject.label);
+          setCategories((current) => {
+            const combined = new Map();
+            [...bookSubjects, ...current, ...customLabels].forEach((subject) => {
+              combined.set(subject, subject);
+            });
+            return Array.from(combined.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+          });
+        }
+      } catch (err) {
+        console.error("Failed to load saved DDC subjects:", err);
+      }
+    };
+
+    fetchCustomSubjects();
+  }, []);
 
   // Fetch the next accession number when component mounts
   useEffect(() => {
@@ -340,24 +364,56 @@ const AddBook = ({ onBookAdded }) => {
     }
   };
 
-  const handleAddCategory = () => {
-    if (newCategory.trim()) {
-      if (!categories.includes(newCategory.trim())) {
-        const subject = newCategory.trim();
-        setCategories([...categories, subject]);
-        setBook({ ...book, category: subject, subject });
-        setNextCallNumber(generateLibraryCallNumber(
-          book.collectionType,
-          subject,
-          book.author,
-          book.title,
-          book.year ? parseInt(book.year) : new Date().getFullYear()
-        ));
-        setNewCategory("");
-        setShowCategoryModal(false);
-      } else {
-        alert("Subject already exists!");
+  const handleAddCategory = async () => {
+    const code = newDDCCode.trim();
+    const name = newCategory.trim();
+
+    if (!/^\d{3}(?:\.\d+)?$/.test(code)) {
+      alert("Please enter a valid DDC code, for example 959.9");
+      return;
+    }
+    if (!name) {
+      alert("Please enter the subject name");
+      return;
+    }
+
+    const subject = `${code} ${name}`;
+    if (categories.includes(subject)) {
+      setBook((current) => ({ ...current, category: subject, subject }));
+      setShowCategoryModal(false);
+      setNewDDCCode("");
+      setNewCategory("");
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/ddc`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, name })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to save DDC subject");
       }
+
+      setCategories((current) => [...current, data.label].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true })
+      ));
+      setBook((current) => ({ ...current, category: data.label, subject: data.label }));
+      setNextCallNumber(generateLibraryCallNumber(
+        book.collectionType,
+        data.label,
+        book.author,
+        book.title,
+        book.year ? parseInt(book.year) : new Date().getFullYear()
+      ));
+      setNewDDCCode("");
+      setNewCategory("");
+      setShowCategoryModal(false);
+    } catch (err) {
+      console.error("Failed to save custom DDC subject:", err);
+      alert(err.message || "Failed to save DDC subject");
     }
   };
 
@@ -695,19 +751,32 @@ const AddBook = ({ onBookAdded }) => {
       {showCategoryModal && (
         <div style={styles.modalOverlay}>
           <div style={styles.modal}>
-            <h3>Add New Subject</h3>
+            <h3>Add New DDC Subject</h3>
+            <label style={{ ...styles.label, marginTop: "10px" }}>DDC Code</label>
             <input
               type="text"
-              placeholder="Enter subject name"
+              placeholder="Example: 959.9"
+              value={newDDCCode}
+              onChange={(e) => setNewDDCCode(e.target.value)}
+              style={styles.input}
+            />
+            <label style={{ ...styles.label, marginTop: "12px" }}>Subject Name</label>
+            <input
+              type="text"
+              placeholder="Example: History of Philippines"
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value)}
               style={styles.input}
             />
             <div style={{ display: "flex", gap: "10px", marginTop: "15px" }}>
               <button onClick={handleAddCategory} style={styles.submitBtn}>
-                Add Subject
+                Save DDC Subject
               </button>
-              <button onClick={() => { setShowCategoryModal(false); setNewCategory(""); }} style={styles.cancelBtn}>
+              <button onClick={() => {
+                setShowCategoryModal(false);
+                setNewDDCCode("");
+                setNewCategory("");
+              }} style={styles.cancelBtn}>
                 Cancel
               </button>
             </div>
