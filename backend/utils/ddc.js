@@ -34,7 +34,7 @@ const getDDCCode = (category) => {
   if (!category) return DDC_MAPPING.Default;
   
   const trimmedCategory = category.trim();
-  const subjectCode = /^\d{3}\b/.exec(trimmedCategory);
+  const subjectCode = /^(\d{3}(?:\.\d+)*)\b/.exec(trimmedCategory);
   if (subjectCode) return subjectCode[0];
   
   const matchingEntry = Object.entries(DDC_MAPPING).find(

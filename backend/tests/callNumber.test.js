@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  getDDCCode,
   getAuthorCutter,
   getTitleMark,
   generateLibraryCallNumber
@@ -20,4 +21,20 @@ test('generates the call number from collection, DDC subject, and Cutter table',
 
 test('uses the first significant title letter as a lowercase mark', () => {
   assert.equal(getTitleMark('The Hobbit'), 'h');
+});
+
+test('preserves detailed DDC subdivisions such as Philippine history', () => {
+  const author = 'Zulueta, Francisco';
+  const title = 'The Philippines';
+  const callNumber = generateLibraryCallNumber(
+    'Filipiniana',
+    '959.9 History of Philippines',
+    author,
+    title,
+    2026
+  );
+
+  assert.equal(getDDCCode('959.9 History of Philippines'), '959.9');
+  assert.equal(callNumber.startsWith('F.959.9 '), true);
+  assert.equal(callNumber.endsWith(' 2026'), true);
 });

@@ -180,7 +180,7 @@ export const generateLibraryCallNumber = (collectionType, subject, author, title
   };
   
   // Get DDC code
-  const ddcCode = /^\d{3}\b/.exec(subject || '')?.[0] || DDC_MAPPING[subject] || '000';
+  const ddcCode = /^(\d{3}(?:\.\d+)*)\b/.exec(subject || '')?.[1] || DDC_MAPPING[subject] || '000';
   
   // Get collection type prefix
   const prefixMap = {
