@@ -4,6 +4,7 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import Swal from 'sweetalert2';
 import './App.css';
+import './BooksTable.css';
 import AddBook, { generateLibraryCallNumber } from '../pages/AddBook';
 import API_BASE_URL from '../config/api';
 
@@ -1209,87 +1210,68 @@ const BooksTable = () => {
 
       {/* Edit Book Modal */}
       {editingBook && (
-        <div className="modal-overlay" onClick={cancelEdit}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 600, width: '95%', height: '90%', padding: '20px', background: '#fff', borderRadius: '10px', position: 'relative', overflowY: 'auto' }}>
+        <div className="edit-book-modal-overlay" onClick={cancelEdit}>
+          <div className="edit-book-dialog" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="edit-book-dialog-title">
                 <button
                   onClick={cancelEdit}
-                  style={{ position: 'absolute', top: 10, right: 16, background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer' }}
-
+                  className="edit-book-close"
                   aria-label="Close"
                 >
                   ×
                 </button>
-                <h2 style={{ marginTop: 0 }}>Edit Book Details</h2>
+                <header className="edit-book-header">
+                  <span>LIBRARY COLLECTIONS</span>
+                  <h2 id="edit-book-dialog-title">Edit Book Details</h2>
+                  <p>Update the information and location for this book.</p>
+                </header>
 
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Title</label>
+                <div className="edit-book-field">
+                  <label>Title</label>
                   <input
                     type="text"
                     name="title"
                     value={editForm.title}
                     onChange={handleEditChange}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px',
-                      boxSizing: 'border-box',
-                      fontSize: '14px'
-                    }}
+                    className="edit-book-input"
                   />
                 </div>
 
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Author</label>
+                <div className="edit-book-field">
+                  <label>Author</label>
                   <input
                     type="text"
                     name="author"
                     value={editForm.author}
                     onChange={handleEditChange}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px',
-                      boxSizing: 'border-box',
-                      fontSize: '14px'
-                    }}
+                    className="edit-book-input"
                   />
                 </div>
 
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Publisher</label>
+                <div className="edit-book-field">
+                  <label>Publisher</label>
                   <input
                     type="text"
                     name="publisher"
                     value={editForm.publisher}
                     onChange={handleEditChange}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px',
-                      boxSizing: 'border-box',
-                      fontSize: '14px'
-                    }}
+                    className="edit-book-input"
                   />
                 </div>
 
-                <div style={{ marginBottom: '15px' }}>
-                  <label htmlFor="edit-book-image" style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
+                <div className="edit-book-field edit-book-field-wide">
+                  <label htmlFor="edit-book-image">
                     Book Image
                   </label>
                   {editForm.image ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px' }}>
+                    <div className="edit-book-image-preview">
                       <img
                         src={editForm.image}
                         alt="Book cover preview"
-                        style={{ width: '80px', height: '110px', objectFit: 'cover', border: '1px solid #ddd', borderRadius: '4px' }}
                       />
                       <button
                         type="button"
                         onClick={() => setEditForm(prev => ({ ...prev, image: null }))}
-                        style={{ border: '1px solid #b00020', color: '#b00020', background: '#fff', padding: '8px 12px', borderRadius: '4px', cursor: 'pointer' }}
+                        className="edit-book-remove-image"
                       >
                         Remove image
                       </button>
@@ -1302,32 +1284,25 @@ const BooksTable = () => {
                     type="file"
                     accept="image/*"
                     onChange={handleEditImageChange}
-                    style={{ width: '100%', boxSizing: 'border-box' }}
+                    className="edit-book-file-input"
                   />
-                  <small style={{ display: 'block', marginTop: '5px', color: '#777' }}>Choose an image file, up to 5MB.</small>
+                  <small className="edit-book-help">Choose an image file, up to 5MB.</small>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '15px' }}>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Year</label>
+                <div className="edit-book-row">
+                  <div className="edit-book-field">
+                    <label>Year</label>
                     <input
                       type="number"
                       name="year"
                       value={editForm.year}
                       onChange={handleEditChange}
-                      style={{
-                        width: '100%',
-                        padding: '10px',
-                        border: '1px solid #ddd',
-                        borderRadius: '4px',
-                        boxSizing: 'border-box',
-                        fontSize: '14px'
-                      }}
+                      className="edit-book-input"
                     />
                   </div>
 
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Stock</label>
+                  <div className="edit-book-field">
+                    <label>Stock</label>
                     <input
                       type="number"
                       name="stock"
@@ -1336,19 +1311,12 @@ const BooksTable = () => {
                       min="0"
                       step="1"
                       placeholder="Enter positive number only"
-                      style={{
-                        width: '100%',
-                        padding: '10px',
-                        border: '1px solid #ddd',
-                        borderRadius: '4px',
-                        boxSizing: 'border-box',
-                        fontSize: '14px'
-                      }}
+                      className="edit-book-input"
                     />
                   </div>
                 </div>
 
-                <div style={{ marginBottom: '18px', padding: '12px', border: '1px solid #ddd', borderRadius: '6px' }}>
+                <div className="edit-book-copy-records">
                   <strong>Physical copy numbers</strong>
                   {copiesLoading ? (
                     <p style={{ marginBottom: 0 }}>Loading copy records...</p>
@@ -1370,98 +1338,59 @@ const BooksTable = () => {
                   )}
                 </div>
 
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Category</label>
+                <div className="edit-book-field">
+                  <label>Category</label>
                   <input
                     type="text"
                     name="category"
                     value={editForm.category}
                     onChange={handleEditChange}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px',
-                      boxSizing: 'border-box',
-                      fontSize: '14px'
-                    }}
+                    className="edit-book-input"
                   />
                 </div>
 
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Accession Number (Auto-Generated)</label>
+                <div className="edit-book-field edit-book-generated-field">
+                  <label>Accession Number <span className="edit-book-auto-tag">AUTO-GENERATED</span></label>
                   <input
                     type="text"
                     name="accessionNumber"
                     value={editForm.accessionNumber}
                     disabled
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px',
-                      boxSizing: 'border-box',
-                      fontSize: '14px',
-                      backgroundColor: '#f5f5f5'
-                    }}
+                    className="edit-book-input"
                   />
                 </div>
 
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Call Number (Auto-Generated)</label>
+                <div className="edit-book-field edit-book-generated-field">
+                  <label>Call Number <span className="edit-book-auto-tag">AUTO-GENERATED</span></label>
                   <input
                     type="text"
                     name="callNumber"
                     value={editForm.callNumber}
                     disabled
                     placeholder="Auto-generated"
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px',
-                      boxSizing: 'border-box',
-                      fontSize: '14px',
-                      backgroundColor: '#f5f5f5',
-                      color: '#666',
-                      cursor: 'not-allowed'
-                    }}
+                    className="edit-book-input"
                   />
-                  <small style={{ color: '#999', marginTop: '3px', display: 'block' }}>Generated from collection type, subject, author Cutter table, title mark, and year.</small>
+                  <small className="edit-book-help">Generated from collection type, subject, author Cutter table, title mark, and year.</small>
                 </div>
 
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Subject</label>
+                <div className="edit-book-field">
+                  <label>Subject</label>
                   <input
                     type="text"
                     name="subject"
                     value={editForm.subject}
                     onChange={handleEditChange}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px',
-                      boxSizing: 'border-box',
-                      fontSize: '14px'
-                    }}
+                    className="edit-book-input"
                   />
                 </div>
 
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Collection Type</label>
+                <div className="edit-book-field">
+                  <label>Collection Type</label>
                   <select
                     name="collectionType"
                     value={editForm.collectionType}
                     onChange={handleEditChange}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px',
-                      boxSizing: 'border-box',
-                      fontSize: '14px'
-                    }}
+                    className="edit-book-input"
                   >
                     <option value="Filipiniana">Filipiniana</option>
                     <option value="Children's">Children's</option>
@@ -1470,20 +1399,13 @@ const BooksTable = () => {
                   </select>
                 </div>
 
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Source of Funds</label>
+                <div className="edit-book-field">
+                  <label>Source of Funds</label>
                   <select
                     name="sourceOfFunds"
                     value={editForm.sourceOfFunds}
                     onChange={handleEditChange}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px',
-                      boxSizing: 'border-box',
-                      fontSize: '14px'
-                    }}
+                    className="edit-book-input"
                   >
                     <option value="">Not specified</option>
                     <option value="Donation">Donation</option>
@@ -1492,20 +1414,13 @@ const BooksTable = () => {
                   </select>
                 </div>
 
-                <div style={{ marginBottom: '20px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Status</label>
+                <div className="edit-book-field edit-book-field-wide">
+                  <label>Status</label>
                   <select
                     name="status"
                     value={editForm.status}
                     onChange={handleEditChange}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      border: '1px solid #ddd',
-                      borderRadius: '4px',
-                      boxSizing: 'border-box',
-                      fontSize: '14px'
-                    }}
+                    className="edit-book-input"
                   >
                     <option value="Available">Available</option>
                     <option value="Archived">Archived</option>
@@ -1513,33 +1428,17 @@ const BooksTable = () => {
                   </select>
                 </div>
 
-                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                <div className="edit-book-actions">
                   <button
                     onClick={cancelEdit}
-                    style={{
-                      backgroundColor: '#757575',
-                      color: 'white',
-                      border: 'none',
-                      padding: '10px 20px',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      fontWeight: 'bold'
-                    }}
+                    className="edit-book-cancel"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={saveEdit}
                     disabled={imageProcessing}
-                    style={{
-                      backgroundColor: '#4CAF50',
-                      color: 'white',
-                      border: 'none',
-                      padding: '10px 20px',
-                      borderRadius: '4px',
-                      cursor: imageProcessing ? 'wait' : 'pointer',
-                      fontWeight: 'bold'
-                    }}
+                    className="edit-book-save"
                   >
                     {imageProcessing ? 'Preparing Image...' : 'Save Changes'}
                   </button>
