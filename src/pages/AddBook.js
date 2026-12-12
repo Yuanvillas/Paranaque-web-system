@@ -3,6 +3,7 @@ import logo from "../imgs/liblogo.png";
 import bookSubjects from "../data/bookSubjects.json";
 import cutterSanbornTable from "../data/cutterSanbornTable.json";
 import API_BASE_URL from "../config/api";
+import "./AddBook.css";
 
 // Library Call Number Utility (mirrored from backend)
 // Format: COLLECTION.DDC AUTHOR-CUTTER+TITLE-MARK YEAR
@@ -635,36 +636,39 @@ const AddBook = ({ onBookAdded }) => {
   };
 
   return (
-    <div className="add-book-container" style={styles.container}>
+    <div className="add-book-container">
       {console.log("📝 AddBook component rendering")}
-      <img src={logo} alt="Library Logo" style={styles.logo} />
+      <div className="add-book-heading">
+        <img src={logo} alt="Paranaque City Public Library" className="add-book-logo" />
+        <span className="add-book-eyebrow">LIBRARY COLLECTIONS</span>
+        <h2 className="add-book-title">Add a Book</h2>
+        <p className="add-book-subtitle">Enter the book details below to add it to your collection.</p>
+      </div>
 
-      <h2 style={styles.title}>Add a Book</h2>
+      <form onSubmit={handleSubmit} className="add-book-form" aria-label="Add Book Form">
 
-      <form onSubmit={handleSubmit} style={styles.form} aria-label="Add Book Form">
-
-        <div style={styles.inputGroup}>
-          <label style={styles.label}>Call Number (Auto-Generated)</label>
+        <div className="add-book-field add-book-generated-field">
+          <label className="add-book-label">Call Number <span className="add-book-auto-tag">AUTO-GENERATED</span></label>
           <input 
             type="text" 
             value={nextCallNumber} 
             disabled 
-            style={{...styles.input, backgroundColor: '#f5f5f5', color: '#666', cursor: 'not-allowed'}}
+            className="add-book-input add-book-readonly"
             aria-label="Auto-generated call number"
           />
-          <small style={{color: '#999', marginTop: '5px', display: 'block'}}>Generated from collection type, subject, author Cutter table, title mark, and year.</small>
+          <small className="add-book-help">Generated from collection type, subject, author Cutter table, title mark, and year.</small>
         </div>
 
-        <div style={styles.inputGroup}>
-          <label style={styles.label}>Accession Number (Auto-Generated)</label>
+        <div className="add-book-field add-book-generated-field">
+          <label className="add-book-label">Accession Number <span className="add-book-auto-tag">AUTO-GENERATED</span></label>
           <input 
             type="text" 
             value={nextAccessionNumber} 
             disabled 
-            style={{...styles.input, backgroundColor: '#f5f5f5', color: '#666', cursor: 'not-allowed'}}
+            className="add-book-input add-book-readonly"
             aria-label="Auto-generated accession number"
           />
-          <small style={{color: '#999', marginTop: '5px', display: 'block'}}>This book will automatically get this accession number</small>
+          <small className="add-book-help">This book will automatically get this accession number.</small>
         </div>
 
         <Input label="Book Title" name="title" value={book.title} onChange={handleChange} required />
@@ -692,18 +696,20 @@ const AddBook = ({ onBookAdded }) => {
           }
         }} required />
 
-        <DDCSubjectSelect
-          label="Subject"
-          name="subject"
-          value={book.subject}
-          onChange={handleChange}
-          options={categories}
-          required
-        />
+        <div className="add-book-subject-group">
+          <DDCSubjectSelect
+            label="Subject"
+            name="subject"
+            value={book.subject}
+            onChange={handleChange}
+            options={categories}
+            required
+          />
 
-        <button type="button" onClick={() => setShowCategoryModal(true)} style={styles.addCategoryBtn}>
-          + Add New Subject
-        </button>
+          <button type="button" onClick={() => setShowCategoryModal(true)} className="add-book-category-button">
+            + Add New Subject
+          </button>
+        </div>
 
         <Select 
           label="Collection Type" 
@@ -722,7 +728,7 @@ const AddBook = ({ onBookAdded }) => {
           options={['', 'Donation', 'Locally funded', 'National Library of the Philippines']}
         />
 
-        <div style={styles.row}>
+        <div className="add-book-row">
           <Input small label="Shelf Number" name="shelf" type="number" min="0" value={book.location.shelf} onChange={(e) => {
             const value = e.target.value;
             if (value === '' || parseInt(value) >= 0) {
@@ -737,13 +743,13 @@ const AddBook = ({ onBookAdded }) => {
           }} required />
         </div>
 
-        <div style={styles.inputGroup}>
-          <label style={styles.label}>Book Image</label>
-          <input type="file" name="image" accept="image/*" onChange={handleChange} aria-label="Upload Book Image" />
+        <div className="add-book-field add-book-image-field">
+          <label className="add-book-label">Book Image</label>
+          <input className="add-book-file-input" type="file" name="image" accept="image/*" onChange={handleChange} aria-label="Upload Book Image" />
           {preview && <img src={preview} alt="Preview" style={styles.preview} />}
         </div>
 
-        <button type="submit" style={styles.submitBtn} disabled={loading}>
+        <button type="submit" className="add-book-submit" disabled={loading}>
           {loading ? "Adding Book..." : "Add Book"}
         </button>
       </form>
@@ -855,8 +861,8 @@ const AddBook = ({ onBookAdded }) => {
 };
 
 const Input = ({ label, name, value, onChange, type = "text", required = false, disabled = false, small = false, min = undefined, max = undefined, step = undefined }) => (
-  <div style={{ marginBottom: "15px", width: small ? "48%" : "100%" }}>
-    <label style={styles.label}>{label}</label>
+  <div className={`add-book-field${small ? " add-book-field-small" : ""}`}>
+    <label className="add-book-label">{label}</label>
     <input
       type={type}
       name={name}
@@ -865,7 +871,7 @@ const Input = ({ label, name, value, onChange, type = "text", required = false, 
       required={required}
       disabled={disabled}
       aria-label={label}
-      style={styles.input}
+      className="add-book-input"
       min={min}
       max={max}
       step={step}
@@ -874,9 +880,9 @@ const Input = ({ label, name, value, onChange, type = "text", required = false, 
 );
 
 const Select = ({ label, name, value, onChange, options, required = false }) => (
-  <div style={styles.inputGroup}>
-    <label style={styles.label}>{label}</label>
-    <select name={name} value={value} onChange={onChange} required={required} style={styles.input} aria-label={label}>
+  <div className="add-book-field">
+    <label className="add-book-label">{label}</label>
+    <select name={name} value={value} onChange={onChange} required={required} className="add-book-input" aria-label={label}>
       <option value="">Select {label}</option>
       {options.map((opt) => (
         <option key={opt} value={opt}>{opt}</option>
@@ -909,8 +915,8 @@ const DDCSubjectSearch = ({ label, name, value, onChange, options, required = fa
   };
 
   return (
-    <div style={{ ...styles.inputGroup, position: "relative" }}>
-      <label style={styles.label}>{label}</label>
+    <div className="add-book-field add-book-subject-field">
+      <label className="add-book-label">{label}</label>
       <input
         type="text"
         name={name}
@@ -925,22 +931,22 @@ const DDCSubjectSearch = ({ label, name, value, onChange, options, required = fa
         placeholder="Search DDC code or subject"
         autoComplete="off"
         aria-label={label}
-        style={styles.input}
+        className="add-book-input"
       />
       {isOpen && (
-        <div style={styles.ddcDropdown}>
+        <div         className="add-book-ddc-dropdown">
           {matches.length > 0 ? matches.map((option) => (
             <button
               key={option}
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => selectOption(option)}
-              style={styles.ddcOption}
+              className="add-book-ddc-option"
             >
               {option}
             </button>
           )) : (
-            <div style={styles.ddcEmpty}>No matching DDC subject</div>
+            <div className="add-book-ddc-empty">No matching DDC subject</div>
           )}
         </div>
       )}
@@ -949,20 +955,15 @@ const DDCSubjectSearch = ({ label, name, value, onChange, options, required = fa
 };
 
 const styles = {
-  container: { display: "flex", flexDirection: "column", alignItems: "center", padding: "30px", minHeight: "100%", width: "100%", visibility: "visible", opacity: 1 },
-  logo: { width: "100px", marginBottom: "15px" },
-  title: { fontWeight: "700", marginBottom: "20px" },
-  form: { width: "100%", maxWidth: "450px" },
-  row: { display: "flex", justifyContent: "space-between", gap: "10px" },
-  inputGroup: { marginBottom: "15px", width: "104%" },
+  row: { display: "flex", justifyContent: "space-between", gap: "14px" },
   label: { display: "block", marginBottom: "6px", fontWeight: "600" },
   input: { width: "100%", padding: "8px", borderRadius: "5px", border: "1px solid #ccc", visibility: "visible" },
-  ddcDropdown: { position: "absolute", top: "64px", left: 0, right: "-4%", zIndex: 20, maxHeight: "220px", overflowY: "auto", background: "#fff", border: "1px solid #ccc", borderRadius: "5px", boxShadow: "0 4px 12px rgba(0,0,0,0.12)" },
-  ddcOption: { width: "100%", padding: "9px 10px", border: "none", borderBottom: "1px solid #eee", background: "#fff", textAlign: "left", cursor: "pointer", fontSize: "14px" },
-  ddcEmpty: { padding: "10px", color: "#777", fontSize: "14px" },
+  ddcDropdown: {},
+  ddcOption: {},
+  ddcEmpty: {},
   preview: { width: "100%", marginTop: "10px", borderRadius: "5px" },
   submitBtn: { width: "100%", padding: "12px", backgroundColor: "#1dbf73", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "600", pointerEvents: "auto", visibility: "visible" },
-  addCategoryBtn: { width: "104%", padding: "10px", backgroundColor: "#17a2b8", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "600", marginTop: "-10px", marginBottom: "15px", pointerEvents: "auto", visibility: "visible" },
+  addCategoryBtn: { width: "100%", padding: "10px", backgroundColor: "#17a2b8", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "600", marginTop: "-10px", marginBottom: "15px", pointerEvents: "auto", visibility: "visible" },
   cancelBtn: { flex: 1, padding: "12px", backgroundColor: "#6c757d", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "600", pointerEvents: "auto", visibility: "visible" },
   modalOverlay: { position: "fixed", top: 0, left: 0, width: "100%", height: "100%", backgroundColor: "rgba(0,0,0,0.5)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 2000, visibility: "visible" },
   modal: { background: "#fff", padding: "30px", borderRadius: "8px", textAlign: "center", width: "300px", zIndex: 2001, maxHeight: "90vh", overflowY: "auto", visibility: "visible" },
