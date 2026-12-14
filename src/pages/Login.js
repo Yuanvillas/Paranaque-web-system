@@ -6,16 +6,12 @@ import "../styles/loginregister.css";
 import schoolImage from "../imgs/schoolpic.png";
 import logo from "../imgs/liblogo.png";
 import PasswordInput from "../ui/PasswordInput";
-import OverdueModal from "../components/OverdueModal";
 import { beginAuthSession, clearAuthData, hasAuthSession } from "../utils/authHelper";
 
 function Login() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
-  const [showOverdueModal, setShowOverdueModal] = useState(false);
-  const [overdueBooks, setOverdueBooks] = useState([]);
-  const [currentUser, setCurrentUser] = useState(null);
 
   // Check if user is already logged in and redirect
   useEffect(() => {
@@ -54,27 +50,6 @@ function Login() {
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
-  const checkForOverdueBooks = async (userEmail) => {
-    try {
-      const response = await axios.get(
-        `https://paranaque-web-system.onrender.com/api/transactions/overdue/user/${userEmail}`
-      );
-      
-      const overdueData = response.data.overdue || [];
-      
-      if (overdueData && overdueData.length > 0) {
-        setOverdueBooks(overdueData);
-        setShowOverdueModal(true);
-        return true; // Has overdue books
-      }
-      
-      return false; // No overdue books
-    } catch (error) {
-      console.error('Error checking overdue books:', error);
-      return false;
-    }
   };
 
   const handleLogin = async (e) => {
@@ -117,11 +92,6 @@ function Login() {
         localStorage.setItem("user", JSON.stringify(user));
         localStorage.setItem("token", res.data.accessToken);
         beginAuthSession(user.email);
-        setCurrentUser(user);
-
-        // Check for overdues
-        const hasOverdues = await checkForOverdueBooks(user.email);
-
         Swal.hideLoading();
         
         await Swal.fire({
@@ -131,12 +101,8 @@ function Login() {
           confirmButtonText: "OK"
         });
 
-        // If no overdues, navigate directly
-        if (!hasOverdues) {
-          console.log("User logged in:", user);
-          navigate("/user-home");
-        }
-        // If overdues exist, the modal will be shown
+        console.log("User logged in:", user);
+        navigate("/user-home");
       }
     } catch (err) {
       Swal.hideLoading();
@@ -163,22 +129,8 @@ function Login() {
     }
   };
 
-  const handleOverdueModalClose = () => {
-    // Mark overdues as handled in this session
-    sessionStorage.setItem('overduesHandled', 'true');
-    setShowOverdueModal(false);
-    navigate("/user-home");
-  };
-
   return (
     <div className="auth-container">
-      {showOverdueModal && (
-        <OverdueModal 
-          overdueBooks={overdueBooks} 
-          userEmail={currentUser?.email}
-          onClose={handleOverdueModalClose}
-        />
-      )}
       <div className="auth-wrapper">
         <div className="auth-image">
           <img src={schoolImage} alt="School" />
@@ -195,7 +147,6 @@ function Login() {
               onChange={handleChange}
               autoComplete="off"
               required
-              disabled={showOverdueModal}
             />
             <PasswordInput
               type="password"
@@ -204,9 +155,8 @@ function Login() {
               value={form.password}
               onChange={handleChange}
               required
-              disabled={showOverdueModal}
             />
-            <button type="submit" disabled={loading || showOverdueModal} style={{ opacity: (loading || showOverdueModal) ? 0.6 : 1, cursor: (loading || showOverdueModal) ? 'not-allowed' : 'pointer' }}>
+            <button type="submit" disabled={loading} style={{ opacity: loading ? 0.6 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}>
               {loading ? "Logging in..." : "Log In"}
             </button>
           </form>

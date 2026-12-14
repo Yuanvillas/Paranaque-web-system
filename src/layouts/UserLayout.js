@@ -17,6 +17,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import ChatPopup from "../pages/ChatPopup";
 import NotificationBell from "../components/NotificationBell";
+import OverdueModal from "../components/OverdueModal";
 import "../components/App.css";
 import logo from "../imgs/liblogo.png";
 import { clearAuthData } from "../utils/authHelper";
@@ -27,6 +28,9 @@ export const UserProfileContext = createContext();
 
 const UserLayout = () => {
   const navigate = useNavigate();
+  const userEmail = localStorage.getItem("userEmail") || "";
+  const [overdueBooks, setOverdueBooks] = useState(null);
+  const [overdueCheckError, setOverdueCheckError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [profilePicture, setProfilePicture] = useState(() => {
     try {
@@ -51,6 +55,35 @@ const UserLayout = () => {
       console.error("Could not update the saved profile photo:", error);
     }
   }, []);
+
+  const checkOverdueBooks = useCallback(async () => {
+    if (!userEmail) {
+      setOverdueBooks([]);
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `https://paranaque-web-system.onrender.com/api/transactions/overdue/user/${encodeURIComponent(userEmail)}`
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to verify overdue books.");
+      }
+
+      setOverdueBooks(Array.isArray(data.overdue) ? data.overdue : []);
+      setOverdueCheckError("");
+    } catch (error) {
+      console.error("Error checking overdue books:", error);
+      setOverdueCheckError("We couldn't verify your return status. Please retry before continuing.");
+    }
+  }, [userEmail]);
+
+  useEffect(() => {
+    checkOverdueBooks();
+    const interval = setInterval(checkOverdueBooks, 15000);
+    return () => clearInterval(interval);
+  }, [checkOverdueBooks]);
 
   useEffect(() => {
     const userEmail = localStorage.getItem("userEmail");
@@ -114,6 +147,23 @@ const UserLayout = () => {
     // Navigate to login page with replace to prevent back button access
     navigate("/", { replace: true });
   };
+
+  if (overdueBooks && overdueBooks.length > 0) {
+    return <OverdueModal overdueBooks={overdueBooks} userEmail={userEmail} />;
+  }
+
+  if (overdueBooks === null || overdueCheckError) {
+    return (
+      <div role="alert" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: "24px", textAlign: "center" }}>
+        <div>
+          <h2>{overdueBooks === null ? "Checking your return status..." : "Unable to verify return status"}</h2>
+          {overdueCheckError && <p>{overdueCheckError}</p>}
+          <button type="button" onClick={checkOverdueBooks}>Retry</button>
+          <button type="button" onClick={handleLogout} style={{ marginLeft: "8px" }}>Log out</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <UserProfileContext.Provider value={{ updateProfilePicture }}>

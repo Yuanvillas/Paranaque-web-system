@@ -6,6 +6,7 @@ const Log = require('../models/Log');
 const ReservedBook = require('../models/ReservedBook');
 const PendingReservedBook = require('../models/PendingReservedBook');
 const ReturnRequest = require('../models/ReturnRequest');
+const { createReturnRequest } = require('../utils/returnRequestService');
 const {
   assignCopyToTransaction,
   releaseCopyForTransaction
@@ -20,7 +21,6 @@ const {
   sendReturnRequestApprovedEmail,
   sendReturnRequestRejectedEmail
 } = require('../utils/emailService');
-const { notifyBookmarkUsersIfAvailable } = require('../utils/bookmarkNotificationManager');
 
 // Get all transactions
 router.get('/', async (req, res) => {
@@ -243,124 +243,20 @@ router.post('/reserve', async (req, res) => {
   }
 });
 
-// Return a book
+// Legacy return endpoint now submits a request; approval is required to complete it.
 router.post('/return/:transactionId', async (req, res) => {
   try {
-    const transaction = await Transaction.findById(req.params.transactionId);
-    if (!transaction) {
-      return res.status(404).json({ message: 'Transaction not found' });
-    }
-    if (transaction.type !== 'borrow' || !['active', 'borrowed'].includes(transaction.status)) {
-      return res.status(400).json({ message: 'This transaction is not an active borrow' });
-    }
-
-    const book = await Book.findById(transaction.bookId);
-    if (!book) {
-      return res.status(404).json({ message: 'Book not found' });
-    }
-
-    // Update transaction
-    transaction.status = 'completed';
-    transaction.returnDate = new Date();
-
-    // Update book - increment availableStock if it was borrowed
-    if (transaction.type === 'borrow') {
-      await releaseCopyForTransaction(transaction);
-      book.availableStock = (book.availableStock || 0) + 1;
-    }
-    book.borrowedBy = null;
-    book.borrowedAt = null;
-
-    await Promise.all([
-      transaction.save(),
-      book.save(),
-      new Log({
-        userEmail: transaction.userEmail,
-        action: 'return',
-        actionType: 'transaction',
-        transactionId: transaction._id,
-        bookId: book._id,
-        bookTitle: book.title,
-        description: `Returned book: ${book.title}`
-      }).save()
-    ]);
-
-    // PROCESS HOLDS: Check if there are any holds waiting for this book
-    try {
-      const Hold = require('../models/Hold');
-      const { sendEmail } = require('../utils/emailService');
-      
-      console.log(`🔍 Checking for holds on book ${book._id} after return`);
-      
-      // Get first person in hold queue
-      const firstHold = await Hold.findOne({
-        bookId: book._id,
-        status: 'active'
-      }).sort({ queuePosition: 1 });
-
-      if (firstHold) {
-        console.log(`📋 Found hold! Processing hold for user ${firstHold.userEmail} on book ${book.title}`);
-        
-        // Mark hold as ready
-        firstHold.status = 'ready';
-        firstHold.readyPickupDate = new Date();
-        console.log(`📝 Setting hold status to: ${firstHold.status}`);
-        const savedHold = await firstHold.save();
-        console.log(`✅ Hold saved successfully. New status: ${savedHold.status}`);
-
-        // Send notification email using Resend
-        const htmlContent = `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #2e7d32;">📚 Book Now Available!</h2>
-            <p>Dear ${firstHold.userName},</p>
-            <p>Great news! The book you placed a hold on is now available for borrowing:</p>
-            <div style="background-color: #f5f5f5; padding: 15px; border-radius: 8px; margin: 20px 0;">
-              <p><strong>Book Title:</strong> ${firstHold.bookTitle}</p>
-              <p><strong>Hold Placed:</strong> ${new Date(firstHold.holdDate).toLocaleDateString()}</p>
-              <p><strong>Available Since:</strong> ${new Date().toLocaleDateString()}</p>
-              <p style="color: #e65100;"><strong>⏰ You can borrow this book anytime. Your hold will expire in 7 days if you don't borrow it.</strong></p>
-            </div>
-            <p>Visit our library or use the app to borrow the book at your convenience.</p>
-            <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
-            <p style="color: #999; font-size: 12px;">Parañaledge Library System</p>
-          </div>
-        `;
-
-        try {
-          console.log(`📧 Sending hold-available email to ${firstHold.userEmail}`);
-          const emailResult = await sendEmail({
-            to: firstHold.userEmail,
-            subject: `📚 Book Available to Borrow - ${firstHold.bookTitle}`,
-            html: htmlContent
-          });
-          
-          if (emailResult.error) {
-            console.error('❌ Failed to send hold notification email:', emailResult.error);
-          } else {
-            firstHold.notificationSent = true;
-            firstHold.notificationDate = new Date();
-            await firstHold.save();
-            console.log(`✅ Hold notification sent to ${firstHold.userEmail}. Message ID: ${emailResult.messageId}`);
-          }
-        } catch (emailErr) {
-          console.error('❌ Error sending hold notification email:', emailErr.message);
-        }
-      } else {
-        console.log(`ℹ️ No active holds for book ${book._id}`);
-      }
-    } catch (holdErr) {
-      console.warn('⚠️ Hold processing failed (non-critical):', holdErr.message);
-      // Don't fail the return if hold processing fails
-    }
-
-    // Notify bookmarked users if book is now available (async, non-blocking)
-    notifyBookmarkUsersIfAvailable(book._id, book).catch(err => {
-      console.error('Error notifying bookmark users:', err);
+    const returnRequest = await createReturnRequest({
+      transactionId: req.params.transactionId,
+      condition: req.body.condition,
+      notes: req.body.notes
     });
-
-    res.json({ message: 'Book returned successfully', transaction });
+    res.status(201).json({
+      message: 'Return request submitted successfully. Awaiting librarian approval.',
+      returnRequest
+    });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.statusCode || 500).json({ message: err.message });
   }
 });
 
@@ -739,7 +635,7 @@ router.get('/approved-reservations', async (req, res) => {
   try {
     const approvedReservations = await Transaction.find({
       type: 'reserve',
-      status: 'approved'
+      status: { $in: ['active', 'approved'] }
     }).sort({ createdAt: -1 });
     res.json({ transactions: approvedReservations });
   } catch (err) {
@@ -997,59 +893,17 @@ router.get('/approved-books', async (req, res) => {
 // Submit a return request (user side)
 router.post('/request-return/:transactionId', async (req, res) => {
   try {
-    const transaction = await Transaction.findById(req.params.transactionId);
-    if (!transaction) {
-      return res.status(404).json({ message: 'Transaction not found' });
-    }
-
-    const book = await Book.findById(transaction.bookId);
-    if (!book) {
-      return res.status(404).json({ message: 'Book not found' });
-    }
-
-    const { condition, notes } = req.body;
-
-    // Check if return request already exists for this transaction
-    const existingRequest = await ReturnRequest.findOne({
+    const returnRequest = await createReturnRequest({
       transactionId: req.params.transactionId,
-      status: 'pending'
+      condition: req.body.condition,
+      notes: req.body.notes
     });
-
-    if (existingRequest) {
-      return res.status(400).json({ message: 'Return request already submitted for this book' });
-    }
-
-    // Create return request
-    const returnRequest = new ReturnRequest({
-      transactionId: transaction._id,
-      bookId: transaction.bookId,
-      bookTitle: book.title,
-      userEmail: transaction.userEmail,
-      status: 'pending',
-      condition: condition || 'good',
-      notes: notes || null
-    });
-
-    await Promise.all([
-      returnRequest.save(),
-      new Log({
-        userEmail: transaction.userEmail,
-        action: 'return',
-        actionType: 'transaction',
-        transactionId: transaction._id,
-        bookId: book._id,
-        bookTitle: book.title,
-        description: `Submitted return request for book: ${book.title}`,
-        status: 'pending'
-      }).save()
-    ]);
-
-    res.status(201).json({ 
-      message: 'Return request submitted successfully', 
-      returnRequest 
+    res.status(201).json({
+      message: 'Return request submitted successfully. Awaiting librarian approval.',
+      returnRequest
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.statusCode || 500).json({ message: err.message });
   }
 });
 
@@ -1785,7 +1639,8 @@ router.post('/reservation/pickup-reminder', async (req, res) => {
     // Find all approved reservations where approvalDate (pickup date) is today
     const pickupReservations = await Transaction.find({
       type: 'reserve',
-      status: 'approved',
+      status: { $in: ['active', 'approved'] },
+      pickupReminderSent: { $ne: true },
       approvalDate: {
         $gte: today,
         $lt: tomorrowStart
@@ -1838,7 +1693,7 @@ router.post('/reservation/pickup-reminder', async (req, res) => {
           if (markNotificationSent) {
             transactionUpdates.push({
               _id: reservation._id,
-              notificationSent: true
+              pickupReminderSent: true
             });
           }
 
@@ -1865,7 +1720,7 @@ router.post('/reservation/pickup-reminder', async (req, res) => {
             if (markNotificationSent) {
               transactionUpdates.push({
                 _id: reservation._id,
-                notificationSent: true
+                pickupReminderSent: true
               });
             }
           });
@@ -1892,8 +1747,8 @@ router.post('/reservation/pickup-reminder', async (req, res) => {
     if (markNotificationSent) {
       for (const update of transactionUpdates) {
         await Transaction.findByIdAndUpdate(update._id, {
-          notificationSent: true,
-          notificationSentAt: new Date()
+          pickupReminderSent: true,
+          pickupReminderSentAt: new Date()
         });
       }
     }

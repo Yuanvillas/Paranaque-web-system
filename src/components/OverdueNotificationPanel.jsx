@@ -15,6 +15,7 @@ const OverdueNotificationPanel = () => {
   const [stats, setStats] = useState(null);
   const [reservationStats, setReservationStats] = useState(null);
   const [pickupStats, setPickupStats] = useState(null);
+  const [pickupStatsError, setPickupStatsError] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [sendingReservation, setSendingReservation] = useState(false);
@@ -46,9 +47,12 @@ const OverdueNotificationPanel = () => {
     const interval = setInterval(() => {
       fetchStatistics();
       fetchReservationStatistics();
-      fetchPickupStatistics();
     }, 5 * 60 * 1000);
-    return () => clearInterval(interval);
+    const pickupInterval = setInterval(fetchPickupStatistics, 30 * 1000);
+    return () => {
+      clearInterval(interval);
+      clearInterval(pickupInterval);
+    };
   }, []);
 
   const fetchStatistics = async () => {
@@ -95,7 +99,10 @@ const OverdueNotificationPanel = () => {
     try {
       const response = await axios.get('https://paranaque-web-system.onrender.com/api/transactions/pending-reservations');
       
-      const reservations = response.data.transactions || [];
+      const reservations = response.data.transactions;
+      if (!Array.isArray(reservations)) {
+        throw new Error("Approved reservations response is invalid");
+      }
       const byUser = {};
 
       reservations.forEach(item => {
@@ -311,10 +318,12 @@ const OverdueNotificationPanel = () => {
       setPickupStats({
         total: pickupToday.length,
         byUser: Object.keys(byUser).length,
-        requiresNotification: pickupToday.filter(r => !r.notificationSent).length
+        requiresNotification: pickupToday.filter(r => !r.pickupReminderSent).length
       });
+      setPickupStatsError("");
     } catch (err) {
       console.error('Error fetching pickup statistics:', err);
+      setPickupStatsError("Couldn't load today's pickup statistics. Try refreshing.");
     }
   };
 
@@ -335,6 +344,7 @@ const OverdueNotificationPanel = () => {
           onClick={() => {
             fetchStatistics();
             fetchReservationStatistics();
+            fetchPickupStatistics();
           }}
           disabled={loading}
         >
@@ -546,6 +556,11 @@ const OverdueNotificationPanel = () => {
         <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '15px', color: '#333' }}>
           Today's Book Pickups
         </h3>
+        {pickupStatsError && (
+          <p role="alert" style={{ color: '#b42318', marginBottom: '12px' }}>
+            {pickupStatsError}
+          </p>
+        )}
         {/* Pickup Statistics Cards */}
         <div className="statistics-section">
           <div 
@@ -560,7 +575,7 @@ const OverdueNotificationPanel = () => {
               e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
             }}
           >
-            <div className="stat-number">{pickupStats?.total || 0}</div>
+            <div className="stat-number">{pickupStats?.total ?? '—'}</div>
             <div className="stat-label">Books for Pickup Today</div>
           </div>
 
@@ -576,7 +591,7 @@ const OverdueNotificationPanel = () => {
               e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
             }}
           >
-            <div className="stat-number">{pickupStats?.byUser || 0}</div>
+            <div className="stat-number">{pickupStats?.byUser ?? '—'}</div>
             <div className="stat-label">Users to Notify</div>
           </div>
 
@@ -592,7 +607,7 @@ const OverdueNotificationPanel = () => {
               e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
             }}
           >
-            <div className="stat-number">{pickupStats?.requiresNotification || 0}</div>
+            <div className="stat-number">{pickupStats?.requiresNotification ?? '—'}</div>
             <div className="stat-label">Need Notification</div>
           </div>
         </div>
@@ -617,7 +632,7 @@ const OverdueNotificationPanel = () => {
               <p className="help-text">
                 {dryRunPickup 
                   ? '✓ No emails will be sent. Use this to preview what would happen.'
-                  : '⚠️ Real emails will be sent to all users with pickups scheduled for today.'}
+                  : '⚠️ Real emails will be sent to users with unnotified pickups scheduled for today.'}
               </p>
             </div>
           </div>
@@ -625,7 +640,7 @@ const OverdueNotificationPanel = () => {
           <button
             className={`send-btn ${sendingPickup ? 'loading' : ''} ${dryRunPickup ? 'dry-run' : 'real'}`}
             onClick={handleSendPickupReminders}
-            disabled={sendingPickup || pickupStats?.total === 0}
+            disabled={sendingPickup || !pickupStats || pickupStats.total === 0 || Boolean(pickupStatsError)}
             title={pickupStats?.total === 0 ? 'No pickups scheduled for today' : ''}
             style={{ background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }}
           >

@@ -46,6 +46,14 @@ const transactionSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  pickupReminderSent: {
+    type: Boolean,
+    default: false
+  },
+  pickupReminderSentAt: {
+    type: Date,
+    default: null
+  },
   startDate: {
     type: Date,
     default: Date.now

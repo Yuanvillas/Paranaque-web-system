@@ -18,6 +18,7 @@ const {
 } = require('../utils/bookCopyInventory');
 const { uploadBase64ToSupabase, getFullImageUrl } = require('../utils/upload');
 const { generateLibraryCallNumber } = require('../utils/ddc');
+const { createReturnRequest } = require('../utils/returnRequestService');
 const bookSubjects = require('../../src/data/bookSubjects.json');
 
 const router = express.Router();
@@ -912,144 +913,39 @@ router.post('/admin/fix-missing-fields', async (req, res) => {
   }
 });
 
-// Return book
+// Legacy book return endpoint submits a request and waits for librarian approval.
 router.put('/return/:id', async (req, res) => {
-  console.log("PUT /return/:id", req.body);
   try {
-    const { userEmail } = req.body;
+    const { userEmail, condition, notes } = req.body;
     const book = await Book.findById(req.params.id);
-    if (!book) {
-      return res.status(404).json({ message: 'Book not found' });
-    }
+    if (!book) return res.status(404).json({ message: 'Book not found' });
 
-    // Find only the transaction for this specific user
     const transaction = await Transaction.findOne({
       bookId: book._id,
-      userEmail: userEmail,
+      userEmail,
       status: { $in: ['active', 'borrowed'] },
       type: 'borrow'
     });
-
     if (!transaction) {
       return res.status(404).json({ message: 'No active transaction found for this user and book' });
     }
 
-    console.log(`Updating transaction ${transaction._id} for user ${userEmail}`);
-
-    // Update only this transaction
-    transaction.status = 'completed';
-    transaction.returnDate = new Date();
-    await releaseCopyForTransaction(transaction);
-    await transaction.save();
-
-    // Log the action
-    await new Log({
-      userEmail: transaction.userEmail,
-      action: 'return',
-      actionType: 'transaction',
+    const returnRequest = await createReturnRequest({
       transactionId: transaction._id,
-      bookId: book._id,
-      bookTitle: book.title,
-      description: `Returned book: ${book.title}`
-    }).save();
-
-    // Update book status - increment availableStock since it was borrowed
-    book.availableStock = (book.availableStock || 0) + 1;
-    console.log(`Incrementing stock for book from ${(book.availableStock || 0) - 1} to ${book.availableStock}`);
-    
-    // Only clear borrowedBy if there are no more active transactions for this book
-    const remainingTransactions = await Transaction.findOne({
-      bookId: book._id,
-      status: { $in: ['active', 'borrowed'] },
-      type: 'borrow'
+      condition,
+      notes
     });
-
-    if (!remainingTransactions) {
-      book.borrowedBy = null;
-      book.borrowedAt = null;
-    }
-    
-    await book.save();
-
-    // PROCESS HOLDS: Check if there are any holds waiting for this book
-    try {
-      const Hold = require('../models/Hold');
-      const { sendEmail } = require('../utils/emailService');
-      
-      console.log(`🔍 Checking for holds on book ${book._id} with availableStock=${book.availableStock}`);
-      
-      // Get first person in hold queue
-      const firstHold = await Hold.findOne({
-        bookId: book._id,
-        status: 'active'
-      }).sort({ queuePosition: 1 });
-
-      if (firstHold) {
-        console.log(`📋 Found hold! Processing hold for user ${firstHold.userEmail} on book ${book.title}`);
-        
-        // Mark hold as ready
-        firstHold.status = 'ready';
-        firstHold.readyPickupDate = new Date();
-        console.log(`📝 Setting hold status to: ${firstHold.status}`);
-        const savedHold = await firstHold.save();
-        console.log(`✅ Hold saved successfully. New status: ${savedHold.status}`);
-
-        // Send notification email using Resend
-        const htmlContent = `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #2e7d32;">📚 Book Now Available!</h2>
-            <p>Dear ${firstHold.userName},</p>
-            <p>Great news! The book you placed a hold on is now available for borrowing:</p>
-            <div style="background-color: #f5f5f5; padding: 15px; border-radius: 8px; margin: 20px 0;">
-              <p><strong>Book Title:</strong> ${firstHold.bookTitle}</p>
-              <p><strong>Hold Placed:</strong> ${new Date(firstHold.holdDate).toLocaleDateString()}</p>
-              <p><strong>Available Since:</strong> ${new Date().toLocaleDateString()}</p>
-              <p style="color: #e65100;"><strong>⏰ You can borrow this book anytime. Your hold will expire in 7 days if you don't borrow it.</strong></p>
-            </div>
-            <p>Visit our library or use the app to borrow the book at your convenience.</p>
-            <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
-            <p style="color: #999; font-size: 12px;">Parañaledge Library System</p>
-          </div>
-        `;
-
-        try {
-          console.log(`📧 Sending hold-available email to ${firstHold.userEmail}`);
-          const emailResult = await sendEmail({
-            to: firstHold.userEmail,
-            subject: `📚 Book Available to Borrow - ${firstHold.bookTitle}`,
-            html: htmlContent
-          });
-          
-          if (emailResult.error) {
-            console.error('❌ Failed to send hold notification email:', emailResult.error);
-          } else {
-            firstHold.notificationSent = true;
-            firstHold.notificationDate = new Date();
-            await firstHold.save();
-            console.log(`✅ Hold notification sent to ${firstHold.userEmail}. Message ID: ${emailResult.messageId}`);
-          }
-        } catch (emailErr) {
-          console.error('❌ Error sending hold notification email:', emailErr.message);
-        }
-      }
-    } catch (holdErr) {
-      console.warn('⚠️ Hold processing failed (non-critical):', holdErr.message);
-      // Don't fail the return if hold processing fails
-    }
-
-    console.log(`Return successful for book ${book._id} by user ${userEmail}`);
-    res.json({
-      message: 'Book returned successfully',
-      book,
-      transaction
+    res.status(201).json({
+      message: 'Return request submitted successfully. Awaiting librarian approval.',
+      returnRequest
     });
   } catch (err) {
-    console.error('Error returning book:', err);
-    res.status(500).json({ message: err.message });
+    console.error('Error submitting return request:', err);
+    res.status(err.statusCode || 500).json({ message: err.message });
   }
 });
 
-// 🔧 FIXED: Unarchive book (return archived book to stocks)
+// Unarchive book (return archived book to stocks)
 router.put('/archived/return/:id', async (req, res) => {
   try {
     const archivedBook = await ArchivedBook.findById(req.params.id);

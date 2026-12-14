@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
@@ -8,8 +8,7 @@ import './OverdueModal.css';
 /**
  * OverdueModal Component
  * 
- * Displays overdue books to users upon login and blocks access
- * until they submit a return request for all overdue books.
+ * Displays overdue books and blocks access until all return requests are approved.
  * 
  * Features:
  * - Shows all overdue books with details
@@ -18,11 +17,41 @@ import './OverdueModal.css';
  * - Communicates with admin/librarian for approval
  */
 
-const OverdueModal = ({ overdueBooks, userEmail, onClose }) => {
+const OverdueModal = ({ overdueBooks, userEmail }) => {
   const navigate = useNavigate();
   const [submittingBook, setSubmittingBook] = useState(null);
   const [requestedBooks, setRequestedBooks] = useState(new Set());
   const [bookConditions, setBookConditions] = useState({});
+
+  useEffect(() => {
+    if (!userEmail) return;
+
+    let isCurrent = true;
+    const fetchPendingRequests = async () => {
+      try {
+        const response = await axios.get(
+          `https://paranaque-web-system.onrender.com/api/transactions/return-requests/user/${encodeURIComponent(userEmail)}`
+        );
+        const requests = response.data.requests || [];
+        if (isCurrent) {
+          setRequestedBooks(new Set(
+            requests
+              .filter((request) => request.status === 'pending')
+              .map((request) => String(request.transactionId))
+          ));
+        }
+      } catch (error) {
+        console.error('Error fetching pending return requests:', error);
+      }
+    };
+
+    fetchPendingRequests();
+    const interval = setInterval(fetchPendingRequests, 15000);
+    return () => {
+      isCurrent = false;
+      clearInterval(interval);
+    };
+  }, [userEmail]);
 
   const handleLogout = async () => {
     const confirmed = await Swal.fire({
@@ -44,16 +73,10 @@ const OverdueModal = ({ overdueBooks, userEmail, onClose }) => {
     });
 
     if (confirmed.isConfirmed) {
-      // Close all SweetAlert dialogs
-      Swal.close();
-      
       // Clear all session data
       clearAuthData();
       sessionStorage.clear();
-      
-      // Close the overdue modal
-      onClose();
-      
+
       // Redirect to login immediately
       setTimeout(() => {
         navigate('/', { replace: true });
@@ -114,13 +137,6 @@ const OverdueModal = ({ overdueBooks, userEmail, onClose }) => {
       newRequested.add(overdueTransaction._id);
       setRequestedBooks(newRequested);
 
-      // Check if all books have return requests
-      const allRequested = overdueBooks.every(book => newRequested.has(book._id) || requestedBooks.has(book._id));
-      if (allRequested) {
-        setTimeout(() => {
-          onClose();
-        }, 1000);
-      }
     } catch (error) {
       Swal.hideLoading();
       const errorMessage = error.response?.data?.message || 'Failed to submit return request';
@@ -158,13 +174,12 @@ const OverdueModal = ({ overdueBooks, userEmail, onClose }) => {
       <div className="overdue-modal-container">
         <div className="overdue-modal-header">
           <h2>⚠️ Overdue Books Notice</h2>
-          <p className="overdue-modal-subtitle">You have overdue books that need to be returned</p>
+          <p className="overdue-modal-subtitle">Your access is locked until your return requests are approved</p>
         </div>
 
         <div className="overdue-modal-content">
           <p className="overdue-modal-description">
-            You cannot access the library system until you submit return requests for all your overdue books. 
-            An admin or librarian will review and approve your request.
+            Submit a return request for each overdue book. You must stay on this page until a librarian or admin approves them.
           </p>
 
           <div className="overdue-books-list">
@@ -219,7 +234,7 @@ const OverdueModal = ({ overdueBooks, userEmail, onClose }) => {
                       onClick={() => handleRequestReturn(book)}
                       disabled={submittingBook === book._id || isRequested}
                     >
-                      {isRequested ? '✓ Return Requested' : submittingBook === book._id ? 'Submitting...' : 'Request Return'}
+                      {isRequested ? '⏳ Awaiting Approval' : submittingBook === book._id ? 'Submitting...' : 'Request Return'}
                     </button>
                   </div>
                 );
@@ -233,14 +248,8 @@ const OverdueModal = ({ overdueBooks, userEmail, onClose }) => {
 
           {allBooksRequested && overdueBooks.length > 0 && (
             <div className="all-requests-submitted">
-              <p>✓ All return requests have been submitted!</p>
-              <p className="small-text">The librarian will review and approve your requests. You'll be notified once approved.</p>
-              <button 
-                className="proceed-btn"
-                onClick={onClose}
-              >
-                Proceed to Library
-              </button>
+              <p>✓ All return requests have been submitted.</p>
+              <p className="small-text">Your access will unlock automatically after a librarian/admin approves every request.</p>
             </div>
           )}
         </div>
