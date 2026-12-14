@@ -177,16 +177,18 @@ const UserManagement = () => {
   };
 
   const handleEditChange = (e) => {
-    console.log("Edit change:", e.target.name, e.target.value);
     const { name, value } = e.target;
-    let passcode = window.prompt("Enter passcode to set user as admin:");
-    if (passcode !== ADMIN_PASSCODE) {
-      setEditError("Incorrect passcode. Role not changed.");
-      return;
-    } else {
-      setEditError("");
+
+    if (name === "role") {
+      const passcode = window.prompt("Enter passcode to confirm this role change:");
+      if (passcode !== ADMIN_PASSCODE) {
+        setEditError(passcode === null ? "" : "Incorrect passcode. Role not changed.");
+        setEditForm((prev) => ({ ...prev }));
+        return;
+      }
     }
-    passcode = "";
+
+    setEditError("");
     setEditForm((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -892,72 +894,128 @@ const UserManagement = () => {
           </div>
 
           {editingUser && (
-            <div className="modal-overlay">
-              <div className="modal-content">
+            <div className="edit-user-overlay">
+              <section
+                className="edit-user-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="edit-user-title"
+              >
+                <header className="edit-user-header">
+                  <div>
+                    <p className="edit-user-eyebrow">USER ACCOUNT</p>
+                    <h2 id="edit-user-title">Edit user details</h2>
+                    <p className="edit-user-subtitle">Update profile information and account access.</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="edit-user-close"
+                    onClick={cancelEdit}
+                    aria-label="Close edit user dialog"
+                  >
+                    ×
+                  </button>
+                </header>
 
-                <h2>Edit User</h2>
-
-                <input
-                  name="firstName"
-                  value={editForm.firstName}
-                  onChange={handleEditChange}
-                  className="modal-input"
-                  placeholder="First Name"
-                />
-
-                <input
-                  name="lastName"
-                  value={editForm.lastName}
-                  onChange={handleEditChange}
-                  className="modal-input"
-                  placeholder="Last Name"
-                />
-
-                <input
-                  name="contactNumber"
-                  value={editForm.contactNumber}
-                  onChange={handleEditChange}
-                  className="modal-input"
-                  placeholder="Contact Number"
-                />
-
-                <input
-                  name="address"
-                  value={editForm.address}
-                  onChange={handleEditChange}
-                  className="modal-input"
-                  placeholder="Address"
-                />
-
-                <select
-                  name="role"
-                  value={editForm.role}
-                  onChange={handleEditChange}
-                  className="modal-input"
-                >
-                  <option value="user">User</option>
-                  <option value="admin">Admin</option>
-                  <option value="librarian">Librarian</option>
-                </select>
-
-                <input
-                  type="password"
-                  name="password"
-                  value={editForm.password}
-                  onChange={handleEditChange}
-                  className="modal-input"
-                  placeholder="New Password (leave empty to keep current)"
-                  autoComplete="new-password"
-                />
-
-                {editError && <p className="error-text">{editError}</p>}
-
-                <div className="modal-actions">
-                  <button className="modal-save" onClick={() => saveEdit(editingUser)}>Save</button>
-                  <button className="modal-cancel" onClick={cancelEdit}>Cancel</button>
+                <div className="edit-user-account">
+                  <span>Account email</span>
+                  <strong>{editForm.email}</strong>
                 </div>
 
-              </div>
+                <form
+                  className="edit-user-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    saveEdit(editingUser);
+                  }}
+                >
+                  <div className="edit-user-grid">
+                    <div className="edit-user-field">
+                      <label htmlFor="edit-user-first-name">First name</label>
+                      <input
+                        id="edit-user-first-name"
+                        name="firstName"
+                        value={editForm.firstName}
+                        onChange={handleEditChange}
+                        autoComplete="given-name"
+                      />
+                    </div>
+
+                    <div className="edit-user-field">
+                      <label htmlFor="edit-user-last-name">Last name</label>
+                      <input
+                        id="edit-user-last-name"
+                        name="lastName"
+                        value={editForm.lastName}
+                        onChange={handleEditChange}
+                        autoComplete="family-name"
+                      />
+                    </div>
+
+                    <div className="edit-user-field">
+                      <label htmlFor="edit-user-contact">Contact number</label>
+                      <input
+                        id="edit-user-contact"
+                        type="tel"
+                        name="contactNumber"
+                        value={editForm.contactNumber}
+                        onChange={handleEditChange}
+                        autoComplete="tel"
+                      />
+                    </div>
+
+                    <div className="edit-user-field">
+                      <label htmlFor="edit-user-role">Role</label>
+                      <select
+                        id="edit-user-role"
+                        name="role"
+                        value={editForm.role}
+                        onChange={handleEditChange}
+                      >
+                        <option value="user">User</option>
+                        <option value="librarian">Librarian</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                    </div>
+
+                    <div className="edit-user-field edit-user-field-full">
+                      <label htmlFor="edit-user-address">Address</label>
+                      <input
+                        id="edit-user-address"
+                        name="address"
+                        value={editForm.address}
+                        onChange={handleEditChange}
+                        autoComplete="street-address"
+                      />
+                    </div>
+
+                    <div className="edit-user-field edit-user-field-full">
+                      <label htmlFor="edit-user-password">New password <span>(optional)</span></label>
+                      <input
+                        id="edit-user-password"
+                        type="password"
+                        name="password"
+                        value={editForm.password}
+                        onChange={handleEditChange}
+                        placeholder="Leave blank to keep the current password"
+                        autoComplete="new-password"
+                      />
+                      <small>Only enter a password if you want to replace the current one.</small>
+                    </div>
+                  </div>
+
+                  {editError && <p className="edit-user-error" role="alert">{editError}</p>}
+
+                  <footer className="edit-user-actions">
+                    <button type="button" className="edit-user-cancel" onClick={cancelEdit}>
+                      Cancel
+                    </button>
+                    <button type="submit" className="edit-user-save">
+                      Save changes
+                    </button>
+                  </footer>
+                </form>
+              </section>
             </div>
           )}
 
