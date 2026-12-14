@@ -18,6 +18,7 @@ const UserManagement = () => {
   const [editingUser, setEditingUser] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [editError, setEditError] = useState("");
+  const [updatingRoleUserId, setUpdatingRoleUserId] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [filterRole, setFilterRole] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -190,20 +191,63 @@ const UserManagement = () => {
   };
 
   const handleChangeUserRole = async (e, userId) => {
-    console.log("Edit change:", e.target.name, e.target.value, userId);
-    const passcode = window.prompt("Enter passcode to set user as admin:");
+    const newRole = e.target.value;
+    const user = users.find((item) => item._id === userId);
+    if (!user) return;
+
+    const previousRole = getUserRole(user);
+    setUsers((currentUsers) => currentUsers.map((item) =>
+      item._id === userId ? { ...item, role: previousRole } : item
+    ));
+
+    const passcode = window.prompt("Enter passcode to confirm this role change:");
     if (passcode !== ADMIN_PASSCODE) {
-      setEditError("Incorrect passcode. Role not changed.");
+      if (passcode !== null) {
+        await Swal.fire({
+          title: "Parañaledge",
+          text: "Incorrect passcode. The role was not changed.",
+          icon: "error",
+          confirmButtonText: "OK"
+        });
+      }
       return;
-    } else {
-      setEditError("");
     }
-    console.log("Passcode correct. Updating role.", passcode);
-    await fetch(`https://paranaque-web-system.onrender.com/api/auth/users/${userId}/update-role`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: e.target.value })
-    });
+
+    setUpdatingRoleUserId(userId);
+    try {
+      const response = await fetch(`https://paranaque-web-system.onrender.com/api/auth/users/${userId}/update-role`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: newRole })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to update user role.");
+      }
+
+      setUsers((currentUsers) => currentUsers.map((item) =>
+        item._id === userId ? { ...item, role: newRole } : item
+      ));
+      await Swal.fire({
+        title: "Role Updated",
+        text: `${user.firstName} ${user.lastName}'s role is now ${newRole}.`,
+        icon: "success",
+        confirmButtonText: "OK"
+      });
+    } catch (error) {
+      console.error("Error updating user role:", error);
+      setUsers((currentUsers) => currentUsers.map((item) =>
+        item._id === userId ? { ...item, role: previousRole } : item
+      ));
+      await Swal.fire({
+        title: "Parañaledge",
+        text: error.message || "Failed to update user role.",
+        icon: "error",
+        confirmButtonText: "OK"
+      });
+    } finally {
+      setUpdatingRoleUserId(null);
+    }
   };
 
   const saveEdit = async (userId) => {
@@ -814,6 +858,7 @@ const UserManagement = () => {
                                     className="um-select"
                                     value={role}
                                     onChange={(e) => handleChangeUserRole(e, user._id)}
+                                    disabled={updatingRoleUserId === user._id}
                                     style={{
                                       fontWeight: 'bold',
                                       color: role === 'admin' ? '#F44336' :
