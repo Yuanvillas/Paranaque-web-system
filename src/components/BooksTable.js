@@ -227,16 +227,15 @@ const BooksTable = () => {
         console.log("Archive response status:", res.status, "Full Data:", data);
         
         if (res.ok) {
-          Swal.fire({
-            title: 'Success!',
-            text: 'Book archived successfully!',
-            icon: 'success',
-            confirmButtonColor: '#4CAF50',
-            timer: 2000,
-            timerProgressBar: true
-          });
           const updatedList = books.filter((book) => book._id !== bookId);
           setBooks(updatedList);
+          await Swal.fire({
+            title: 'Book Archived',
+            text: data.message || 'Book archived successfully!',
+            icon: 'success',
+            confirmButtonColor: '#4CAF50',
+            confirmButtonText: 'OK'
+          });
         } else {
           console.error("❌ Archive failed - Full response:", data);
           const errorMsg = data.error || data.message || 'Unknown error';

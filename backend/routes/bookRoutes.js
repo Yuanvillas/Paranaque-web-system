@@ -711,6 +711,10 @@ router.put('/archive/:id', async (req, res) => {
       console.warn("⚠️ Log creation failed (non-critical):", logErr.message);
     }
 
+    return res.status(200).json({
+      message: 'Book archived successfully',
+      archivedBook
+    });
   } catch (err) {
     console.error("❌ Archive route error:", err.message);
     console.error("❌ Full error object:", err);
