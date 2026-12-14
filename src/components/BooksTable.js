@@ -32,7 +32,7 @@ const BooksTable = () => {
   const [searchHistoryTerm, setSearchHistoryTerm] = useState("");
   
   // Books table filters
-  const [filterCategory, setFilterCategory] = useState("all");
+  const [filterCatalog, setFilterCatalog] = useState("all");
   const [filterYear, setFilterYear] = useState("all");
   const [filterBookStatus, setFilterBookStatus] = useState("all");
   const [filterCollectionType, setFilterCollectionType] = useState("all");
@@ -181,8 +181,9 @@ const BooksTable = () => {
       (book.reservedBy?.toLowerCase().includes(searchLower) || false)
     );
     
-    // Apply category filter
-    const matchesCategory = filterCategory === "all" || (book.category || "").toLowerCase() === filterCategory.toLowerCase();
+    // Apply catalog filter
+    const matchesCatalog = filterCatalog === "all" || [book.category, book.subject, book.genre]
+      .some((catalog) => typeof catalog === "string" && catalog.trim().toLowerCase() === filterCatalog.toLowerCase());
     
     // Apply year filter
     const matchesYear = filterYear === "all" || book.year?.toString() === filterYear;
@@ -193,8 +194,14 @@ const BooksTable = () => {
     // Apply collection type filter
     const matchesCollectionType = filterCollectionType === "all" || (book.collectionType || "Reference & General").toLowerCase() === filterCollectionType.toLowerCase();
     
-    return matchesSearch && matchesCategory && matchesYear && matchesBookStatus && matchesCollectionType;
+    return matchesSearch && matchesCatalog && matchesYear && matchesBookStatus && matchesCollectionType;
   });
+  const catalogOptions = [...new Map(
+    books
+      .flatMap((book) => [book.category, book.subject, book.genre])
+      .filter((catalog) => typeof catalog === "string" && catalog.trim())
+      .map((catalog) => [catalog.trim().toLowerCase(), catalog.trim()])
+  ).values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
 
   const archiveBook = async (bookId) => {
     const result = await Swal.fire({
@@ -571,8 +578,8 @@ const BooksTable = () => {
         alignItems: 'center'
       }}>
         <select 
-          value={filterCategory} 
-          onChange={(e) => { setFilterCategory(e.target.value); setCurrentPage(1); }}
+          value={filterCatalog}
+          onChange={(e) => { setFilterCatalog(e.target.value); setCurrentPage(1); }}
           style={{
             padding: '8px 10px',
             border: '1px solid #ddd',
@@ -582,9 +589,9 @@ const BooksTable = () => {
             cursor: 'pointer'
           }}
         >
-          <option value="all">All Categories</option>
-          {[...new Set(books.map(b => b.category).filter(Boolean))].sort().map(cat => (
-            <option key={cat} value={cat}>{cat}</option>
+          <option value="all">All Catalogs</option>
+          {catalogOptions.map((catalog) => (
+            <option key={catalog} value={catalog}>{catalog}</option>
           ))}
         </select>
 
@@ -644,7 +651,7 @@ const BooksTable = () => {
 
         <button
           onClick={() => {
-            setFilterCategory('all');
+            setFilterCatalog('all');
             setFilterYear('all');
             setFilterBookStatus('all');
             setFilterCollectionType('all');
