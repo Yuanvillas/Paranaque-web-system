@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -12,6 +12,7 @@ const BooksTable = () => {
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [bookImages, setBookImages] = useState({});
   const [searchTerm, setSearchTerm] = useState("");
   const [showAddBookModal, setShowAddBookModal] = useState(false);
   const [editingBook, setEditingBook] = useState(null);
@@ -36,46 +37,45 @@ const BooksTable = () => {
   const [filterYear, setFilterYear] = useState("all");
   const [filterBookStatus, setFilterBookStatus] = useState("all");
   const [filterCollectionType, setFilterCollectionType] = useState("all");
+  const booksFetchInProgress = useRef(false);
 
-  useEffect(() => {
-    console.log("🔍 BooksTable state - showAddBookModal:", showAddBookModal);
-  }, [showAddBookModal]);
+  const fetchAllBooks = useCallback(async (showInitialLoading = false) => {
+    if (booksFetchInProgress.current) return;
+    booksFetchInProgress.current = true;
 
-  useEffect(() => {
-    console.log("📚 BooksTable mounted, fetching all books");
-    fetchAllBooks();
-  }, []);
-
-  const fetchAllBooks = async () => {
     try {
-      setLoading(true);
-      console.log("📖 Starting fetch of all books...");
+      if (showInitialLoading) setLoading(true);
       const timestamp = new Date().getTime();
-      const url = `${API_BASE_URL}/api/books/?limit=10000&_t=${timestamp}`;
-      console.log("📖 Fetching all books from URL:", url);
-      
+      const url = `${API_BASE_URL}/api/books/?limit=10000&includeImages=false&_t=${timestamp}`;
+
       const response = await fetch(url);
-      console.log("📖 Response status:", response.status, response.statusText);
-      
       const data = await response.json();
-      console.log("📖 Response data:", data);
-      
+
       if (response.ok) {
-        console.log("✅ BooksTable fetched books:", data.books?.length || 0, "books");
         setBooks(data.books || []);
         setError(null);
       } else {
-        console.error("❌ API error:", data);
         setError(data.message || 'Failed to fetch reserved books');
       }
     } catch (err) {
-      console.error('❌ Fetch error:', err);
+      console.error('Error fetching books:', err);
       setError('Error connecting to server. Please try again.');
     } finally {
-      console.log("📖 Setting loading to false");
-      setLoading(false);
+      booksFetchInProgress.current = false;
+      if (showInitialLoading) setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchAllBooks(true);
+    const refreshInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchAllBooks();
+      }
+    }, 60 * 1000);
+
+    return () => clearInterval(refreshInterval);
+  }, [fetchAllBooks]);
 
   const exportToExcel = () => {
     const data = filteredBooks
@@ -152,10 +152,6 @@ const BooksTable = () => {
   };
 
 
-  if (loading) {
-    return <div className="pending-container"><h2>Books</h2><p>Loading books...</p></div>;
-  }
-
   const filteredBooks = books.filter((book) => {
     const searchLower = searchTerm.toLowerCase();
     
@@ -202,6 +198,54 @@ const BooksTable = () => {
       .filter((catalog) => typeof catalog === "string" && catalog.trim())
       .map((catalog) => [catalog.trim().toLowerCase(), catalog.trim()])
   ).values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  const totalPages = Math.ceil(filteredBooks.length / pageSize);
+  const startIndex = (currentPage - 1) * pageSize;
+  const paginatedBooks = filteredBooks.slice(startIndex, startIndex + pageSize);
+  const visibleBookIds = paginatedBooks.map(book => book._id).filter(Boolean).join(',');
+
+  useEffect(() => {
+    if (currentPage > Math.max(totalPages, 1)) {
+      setCurrentPage(1);
+    }
+  }, [currentPage, totalPages]);
+
+  useEffect(() => {
+    const ids = visibleBookIds ? visibleBookIds.split(',') : [];
+    if (ids.length === 0) {
+      setBookImages({});
+      return undefined;
+    }
+
+    let isCurrentPage = true;
+    const fetchVisibleBookImages = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/books/images`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Failed to load book cover images.');
+        }
+
+        if (isCurrentPage) {
+          setBookImages(Object.fromEntries(
+            (data.images || []).map(({ bookId, image }) => [bookId, image])
+          ));
+        }
+      } catch (imageError) {
+        if (isCurrentPage) {
+          console.error('Error fetching visible book images:', imageError);
+        }
+      }
+    };
+
+    fetchVisibleBookImages();
+    return () => {
+      isCurrentPage = false;
+    };
+  }, [books, visibleBookIds]);
 
   const archiveBook = async (bookId) => {
     const result = await Swal.fire({
@@ -259,6 +303,31 @@ const BooksTable = () => {
   };
 
   const startEdit = async (book) => {
+    let bookImage = bookImages[book._id];
+    if (bookImage === undefined) {
+      try {
+        const imageResponse = await fetch(`${API_BASE_URL}/api/books/images`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: [book._id] })
+        });
+        const imageData = await imageResponse.json();
+        if (!imageResponse.ok) {
+          throw new Error(imageData.error || 'Unable to load the book image.');
+        }
+        bookImage = imageData.images?.find(item => item.bookId === book._id)?.image ?? null;
+        setBookImages(currentImages => ({ ...currentImages, [book._id]: bookImage }));
+      } catch (imageError) {
+        await Swal.fire({
+          title: 'Unable to Edit Book',
+          text: imageError.message || 'Could not load the book image. Please try again.',
+          icon: 'error',
+          confirmButtonColor: '#d33'
+        });
+        return;
+      }
+    }
+
     setEditingBook(book._id);
     setImageProcessing(false);
     setBookCopies([]);
@@ -282,7 +351,7 @@ const BooksTable = () => {
         book.title || '',
         book.year || new Date().getFullYear()
       ),
-      image: book.image || null,
+      image: bookImage,
       status: book.status || 'Available'
     });
 
@@ -392,6 +461,10 @@ const BooksTable = () => {
           book._id === editingBook ? { ...book, ...result.book } : book
         );
         setBooks(updatedBooks);
+        setBookImages(currentImages => ({
+          ...currentImages,
+          [editingBook]: result.book?.image ?? editForm.image ?? null
+        }));
         setEditingBook(null);
         alert('Book updated successfully!');
       } else {
@@ -531,6 +604,10 @@ const BooksTable = () => {
     pdf.save(`Book_History_${selectedBookForHistory?.accessionNumber || 'Export'}_${new Date().toLocaleDateString()}.pdf`);
   };
 
+  if (loading) {
+    return <div className="pending-container"><h2>Books</h2><p>Loading books...</p></div>;
+  }
+
   return (
     <div className="pending-container">
       <div className="header-row">
@@ -557,7 +634,7 @@ const BooksTable = () => {
           <button onClick={() => setShowExportModal(true)} className="um-btn um-edit" style={{ paddingTop: "10px", paddingBottom: "10px" }} title="Export to Excel or PDF" type="button">
             📥 Export
           </button>
-          <button onClick={fetchAllBooks} className="um-btn um-edit" style={{ paddingTop: "10px", paddingBottom: "10px" }} title="Refresh" type="button">
+          <button onClick={() => fetchAllBooks()} className="um-btn um-edit" style={{ paddingTop: "10px", paddingBottom: "10px" }} title="Refresh now (automatically every minute)" type="button">
             🔄 Refresh
           </button>
         </div>
@@ -687,12 +764,10 @@ const BooksTable = () => {
           className="add-book-modal-overlay" 
           onClick={() => setShowAddBookModal(false)}
         >
-          {console.log("🔵 Add Book Modal is rendering - OVERLAY VISIBLE")}
           <div 
             className="add-book-modal-content" 
             onClick={e => e.stopPropagation()} 
           >
-            {console.log("🟢 Add Book Modal Content is rendering - MODAL BOX VISIBLE")}
             <button
               onClick={() => setShowAddBookModal(false)}
               className="add-book-modal-close"
@@ -701,15 +776,18 @@ const BooksTable = () => {
               ×
             </button>
             <div style={{ visibility: 'visible', display: 'block' }}>
-              {console.log("📖 About to render AddBook component inside modal")}
               <AddBook 
-                onBookAdded={() => { 
-                  console.log("📖 Book added, closing modal"); 
+                onBookAdded={(message) => {
                   setShowAddBookModal(false);
                   fetchAllBooks();
+                  Swal.fire({
+                    title: 'Book Added',
+                    text: message || 'Book added successfully!',
+                    icon: 'success',
+                    confirmButtonColor: '#2e7d32'
+                  });
                 }} 
               />
-              {console.log("✅ AddBook component rendered inside modal")}
             </div>
           </div>
         </div>
@@ -721,17 +799,6 @@ const BooksTable = () => {
           <p>No books found. Click "Add Books" to add your first book.</p>
         </div>
       ) : (() => {
-        // Calculate pagination
-        const totalPages = Math.ceil(filteredBooks.length / pageSize);
-        const startIndex = (currentPage - 1) * pageSize;
-        const endIndex = startIndex + pageSize;
-        const paginatedBooks = filteredBooks.slice(startIndex, endIndex);
-
-        // Reset to page 1 if current page exceeds total pages
-        if (currentPage > totalPages && totalPages > 0) {
-          setCurrentPage(1);
-        }
-
         return (
           <div>
             {totalPages > 1 && (
@@ -810,10 +877,12 @@ const BooksTable = () => {
                         {book.bookId || 'N/A'}
                       </td>
                       <td>
-                        {book.image ? (
+                        {bookImages[book._id] ? (
                           <img
-                            src={book.image}
+                            src={bookImages[book._id]}
                             alt={book.title}
+                            loading="lazy"
+                            decoding="async"
                             style={{ width: "60px", height: "80px", objectFit: "cover", borderRadius: "4px", border: "1px solid #ddd" }}
                             onError={(e) => {
                               e.target.style.display = 'none';
@@ -823,7 +892,7 @@ const BooksTable = () => {
                             }}
                           />
                         ) : null}
-                        {!book.image && (
+                        {!bookImages[book._id] && (
                           <div 
                             style={{ 
                               width: "60px", 

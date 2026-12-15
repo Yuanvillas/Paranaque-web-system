@@ -533,7 +533,8 @@ const AddBook = ({ onBookAdded }) => {
 
       setShowDuplicateModal(false);
       setDuplicateBook(null);
-      setSuccessMessage(`${copiesToAdd} ${copiesToAdd === 1 ? "copy" : "copies"} added to the existing book.`);
+      const addedMessage = `${copiesToAdd} ${copiesToAdd === 1 ? "copy" : "copies"} added to the existing book.`;
+      setSuccessMessage(addedMessage);
       setShowSuccessModal(true);
       setBook({
         title: "",
@@ -550,7 +551,7 @@ const AddBook = ({ onBookAdded }) => {
       setPreview(null);
       setBase64Image("");
 
-      if (onBookAdded) onBookAdded();
+      if (onBookAdded) onBookAdded(addedMessage);
     } catch (err) {
       console.error("❌ Error adding copies to existing book:", err);
       alert("Failed to add copies: " + (err.message || "Network error"));
@@ -600,7 +601,8 @@ const AddBook = ({ onBookAdded }) => {
 
       if (res.ok) {
         console.log("✅ Book added successfully! Image URL:", data.book?.image);
-        setSuccessMessage("Book Added Successfully!");
+        const addedMessage = "Book added successfully!";
+        setSuccessMessage(addedMessage);
         setShowSuccessModal(true);
         setShowDuplicateModal(false);
         setBook({
@@ -618,7 +620,7 @@ const AddBook = ({ onBookAdded }) => {
         setPreview(null);
         setBase64Image("");
 
-        if (onBookAdded) onBookAdded();
+        if (onBookAdded) onBookAdded(addedMessage);
       } else if (res.status === 409) {
         // Duplicate book error
         console.error("⚠️  Duplicate book error:", data.message);

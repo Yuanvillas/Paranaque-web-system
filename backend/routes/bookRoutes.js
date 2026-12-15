@@ -393,6 +393,7 @@ router.get('/categories', async (req, res) => {
 
 router.get("/", async (req, res) => {
   const { genre, status, category, search } = req.query;
+  const includeImages = req.query.includeImages !== 'false';
   console.log("📚 api/books - GET called with genre:", genre, "category:", category, "status:", status);
 
   try {
@@ -479,7 +480,11 @@ router.get("/", async (req, res) => {
     const totalBooks = await Book.countDocuments(filter);
     console.log("📊 Total books found:", totalBooks);
 
-    const books = await Book.find(filter)
+    const booksQuery = Book.find(filter);
+    if (!includeImages) {
+      booksQuery.select('-image');
+    }
+    const books = await booksQuery
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 });
@@ -502,13 +507,8 @@ router.get("/", async (req, res) => {
         needsUpdate = true;
       }
       
-      // Add full image URL
-      const imageUrl = getFullImageUrl(bookObj.image);
-      bookObj.image = imageUrl;
-      
-      // Log image status for debugging
-      if (!imageUrl) {
-        console.warn(`⚠️  Book "${bookObj.title}" has no image URL`);
+      if (includeImages) {
+        bookObj.image = getFullImageUrl(bookObj.image);
       }
       
       // Save to database if missing values were set
@@ -532,6 +532,31 @@ router.get("/", async (req, res) => {
     console.error("❌ Error fetching books:", err.message);
     console.error("❌ Full error:", err);
     res.status(500).json({ error: "Error fetching books: " + err.message });
+  }
+});
+
+router.post('/images', async (req, res) => {
+  const { ids } = req.body;
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    ids.length > 50 ||
+    ids.some(id => typeof id !== 'string' || !/^[a-f\d]{24}$/i.test(id))
+  ) {
+    return res.status(400).json({ error: 'Provide between 1 and 50 valid book IDs.' });
+  }
+
+  try {
+    const books = await Book.find({ _id: { $in: ids } }).select('_id image').lean();
+    res.status(200).json({
+      images: books.map(book => ({
+        bookId: String(book._id),
+        image: getFullImageUrl(book.image)
+      }))
+    });
+  } catch (err) {
+    console.error('Error fetching book images:', err);
+    res.status(500).json({ error: 'Error fetching book images.' });
   }
 });
 
