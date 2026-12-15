@@ -1628,8 +1628,18 @@ router.post('/reservation/pickup-reminder', async (req, res) => {
   try {
     const {
       sendEmails: shouldSendEmails = true,
-      markNotificationSent = false
+      markNotificationSent = false,
+      transactionIds
     } = req.body;
+
+    if (
+      transactionIds !== undefined &&
+      (!Array.isArray(transactionIds) ||
+        transactionIds.length === 0 ||
+        transactionIds.some(id => typeof id !== 'string' || !/^[a-f\d]{24}$/i.test(id)))
+    ) {
+      return res.status(400).json({ message: 'A non-empty list of valid reservation IDs is required' });
+    }
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -1637,15 +1647,20 @@ router.post('/reservation/pickup-reminder', async (req, res) => {
     tomorrowStart.setDate(tomorrowStart.getDate() + 1);
 
     // Find all approved reservations where approvalDate (pickup date) is today
-    const pickupReservations = await Transaction.find({
+    const pickupQuery = {
       type: 'reserve',
       status: { $in: ['active', 'approved'] },
-      pickupReminderSent: { $ne: true },
       approvalDate: {
         $gte: today,
         $lt: tomorrowStart
       }
-    });
+    };
+    if (transactionIds) {
+      pickupQuery._id = { $in: transactionIds };
+    } else {
+      pickupQuery.pickupReminderSent = { $ne: true };
+    }
+    const pickupReservations = await Transaction.find(pickupQuery);
 
     if (pickupReservations.length === 0) {
       return res.json({
@@ -1690,7 +1705,7 @@ router.post('/reservation/pickup-reminder', async (req, res) => {
             result = { messageId: 'DRY_RUN_' + Date.now() };
           }
 
-          if (markNotificationSent) {
+          if (markNotificationSent && shouldSendEmails && result) {
             transactionUpdates.push({
               _id: reservation._id,
               pickupReminderSent: true
@@ -1717,7 +1732,7 @@ router.post('/reservation/pickup-reminder', async (req, res) => {
           }
 
           userPickups.forEach(reservation => {
-            if (markNotificationSent) {
+            if (markNotificationSent && shouldSendEmails && result) {
               transactionUpdates.push({
                 _id: reservation._id,
                 pickupReminderSent: true

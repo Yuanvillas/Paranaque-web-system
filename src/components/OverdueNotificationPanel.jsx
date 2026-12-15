@@ -13,41 +13,35 @@ import './OverdueNotificationPanel.css';
 
 const OverdueNotificationPanel = () => {
   const [stats, setStats] = useState(null);
-  const [reservationStats, setReservationStats] = useState(null);
   const [pickupStats, setPickupStats] = useState(null);
+  const [pickupReservations, setPickupReservations] = useState([]);
   const [pickupStatsError, setPickupStatsError] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
-  const [sendingReservation, setSendingReservation] = useState(false);
   const [sendingPickup, setSendingPickup] = useState(false);
   const [result, setResult] = useState(null);
-  const [reservationResult, setReservationResult] = useState(null);
   const [pickupResult, setPickupResult] = useState(null);
   const [error, setError] = useState(null);
   const [dryRun, setDryRun] = useState(true);
-  const [dryRunReservation, setDryRunReservation] = useState(true);
   const [dryRunPickup, setDryRunPickup] = useState(true);
   const [daysMinimum, setDaysMinimum] = useState(1);
   const [showResult, setShowResult] = useState(false);
-  const [showReservationResult, setShowReservationResult] = useState(false);
   const [showPickupResult, setShowPickupResult] = useState(false);
   const [showOverdueDetail, setShowOverdueDetail] = useState(false);
-  const [showReservationDetail, setShowReservationDetail] = useState(false);
+  const [showPickupDetail, setShowPickupDetail] = useState(false);
   const [overdueBooks, setOverdueBooks] = useState([]);
-  const [pendingReservations, setPendingReservations] = useState([]);
+  const [selectedPickupIds, setSelectedPickupIds] = useState([]);
+  const [pickupAction, setPickupAction] = useState(null);
+  const [pickupActionMessage, setPickupActionMessage] = useState(null);
   const [rowAction, setRowAction] = useState(null);
   const [detailActionMessage, setDetailActionMessage] = useState(null);
 
   // Fetch statistics on component mount
   useEffect(() => {
     fetchStatistics();
-    fetchReservationStatistics();
     fetchPickupStatistics();
     // Refresh every 5 minutes
-    const interval = setInterval(() => {
-      fetchStatistics();
-      fetchReservationStatistics();
-    }, 5 * 60 * 1000);
+    const interval = setInterval(fetchStatistics, 5 * 60 * 1000);
     const pickupInterval = setInterval(fetchPickupStatistics, 30 * 1000);
     return () => {
       clearInterval(interval);
@@ -92,35 +86,6 @@ const OverdueNotificationPanel = () => {
       setError('Failed to fetch overdue statistics');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchReservationStatistics = async () => {
-    try {
-      const response = await axios.get('https://paranaque-web-system.onrender.com/api/transactions/pending-reservations');
-      
-      const reservations = response.data.transactions;
-      if (!Array.isArray(reservations)) {
-        throw new Error("Approved reservations response is invalid");
-      }
-      const byUser = {};
-
-      reservations.forEach(item => {
-        // Count by user
-        if (!byUser[item.userEmail]) {
-          byUser[item.userEmail] = 0;
-        }
-        byUser[item.userEmail]++;
-      });
-
-      setReservationStats({
-        total: reservations.length,
-        byUser: Object.keys(byUser).length,
-        requiresNotification: reservations.filter(r => !r.notificationSent).length
-      });
-      setPendingReservations(reservations);
-    } catch (err) {
-      console.error('Error fetching reservation statistics:', err);
     }
   };
 
@@ -221,40 +186,6 @@ const OverdueNotificationPanel = () => {
     }
   };
 
-  const handleSendReservationNotifications = async () => {
-    setSendingReservation(true);
-    setShowReservationResult(true);
-    setReservationResult(null);
-
-    try {
-      const response = await axios.post(
-        'https://paranaque-web-system.onrender.com/api/transactions/reservation/notify-pending',
-        {
-          sendEmails: !dryRunReservation,
-          markNotificationSent: !dryRunReservation
-        }
-      );
-
-      setReservationResult({
-        success: true,
-        data: response.data,
-        isDryRun: dryRunReservation
-      });
-
-      // Refresh statistics after sending
-      setTimeout(fetchReservationStatistics, 2000);
-    } catch (err) {
-      console.error('Error sending reservation notifications:', err);
-      setReservationResult({
-        success: false,
-        error: err.response?.data?.message || err.message,
-        isDryRun: dryRunReservation
-      });
-    } finally {
-      setSendingReservation(false);
-    }
-  };
-
   const handleSendPickupReminders = async () => {
     setSendingPickup(true);
     setShowPickupResult(true);
@@ -289,6 +220,44 @@ const OverdueNotificationPanel = () => {
     }
   };
 
+  const handleSendSelectedPickupReminders = async (transactionIds) => {
+    if (transactionIds.length === 0) return;
+
+    setSendingPickup(true);
+    setPickupAction(transactionIds.length === 1 ? transactionIds[0] : 'selected');
+    setPickupActionMessage(null);
+
+    try {
+      const response = await axios.post(
+        'https://paranaque-web-system.onrender.com/api/transactions/reservation/pickup-reminder',
+        {
+          transactionIds,
+          sendEmails: true,
+          markNotificationSent: true
+        }
+      );
+
+      const failedResults = (response.data.results || []).filter(item => item.status === 'failed');
+      await fetchPickupStatistics();
+      setSelectedPickupIds([]);
+      setPickupActionMessage({
+        type: failedResults.length || response.data.notificationsQueued === 0 ? 'error' : 'success',
+        text: failedResults.length
+          ? `Sent reminders with ${failedResults.length} failure(s): ${failedResults.map(item => `${item.userEmail}: ${item.error || 'send failed'}`).join('; ')}`
+          : response.data.message
+      });
+    } catch (err) {
+      console.error('Error sending selected pickup reminders:', err);
+      setPickupActionMessage({
+        type: 'error',
+        text: err.response?.data?.message || err.message || 'Failed to send pickup reminders.'
+      });
+    } finally {
+      setSendingPickup(false);
+      setPickupAction(null);
+    }
+  };
+
   const fetchPickupStatistics = async () => {
     try {
       const response = await axios.get('https://paranaque-web-system.onrender.com/api/transactions/approved-reservations');
@@ -306,6 +275,7 @@ const OverdueNotificationPanel = () => {
         approvalDate.setHours(0, 0, 0, 0);
         return approvalDate.getTime() === today.getTime();
       });
+      setPickupReservations(pickupToday);
 
       const byUser = {};
       pickupToday.forEach(item => {
@@ -335,6 +305,11 @@ const OverdueNotificationPanel = () => {
     );
   }
 
+  const pickupIds = pickupReservations
+    .filter(reservation => reservation._id)
+    .map(reservation => String(reservation._id));
+  const allPickupIdsSelected = pickupIds.length > 0 && selectedPickupIds.length === pickupIds.length;
+
   return (
     <div className="overdue-panel">
       <div className="panel-header">
@@ -343,7 +318,6 @@ const OverdueNotificationPanel = () => {
           className="refresh-btn" 
           onClick={() => {
             fetchStatistics();
-            fetchReservationStatistics();
             fetchPickupStatistics();
           }}
           disabled={loading}
@@ -471,86 +445,6 @@ const OverdueNotificationPanel = () => {
       </div>
       </div>
 
-      {/* Reservation Section */}
-      <div style={{ marginBottom: '40px' }}>
-        <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '15px', color: '#333' }}>
-          Pending Reservations
-        </h3>
-        {/* Reservation Statistics Cards */}
-        <div className="statistics-section">
-          <div 
-            className="stat-card" 
-            style={{ cursor: 'pointer', transition: 'all 0.3s', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}
-            onClick={() => setShowReservationDetail(true)}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-5px)';
-              e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.15)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
-            }}
-          >
-            <div className="stat-number">{reservationStats?.total || 0}</div>
-            <div className="stat-label">Pending Reservations</div>
-            <div style={{ fontSize: '12px', color: '#fff', marginTop: '8px' }}>Click to view details →</div>
-          </div>
-          <div className="stat-card" style={{ background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }}>
-            <div className="stat-number">{reservationStats?.byUser || 0}</div>
-            <div className="stat-label">Users with Pending</div>
-          </div>
-          <div className="stat-card" style={{ background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' }}>
-            <div className="stat-number">{reservationStats?.requiresNotification || 0}</div>
-            <div className="stat-label">Require Notification</div>
-          </div>
-        </div>
-
-        {/* Control Section for Reservations */}
-        <div className="control-section">
-          <h3>Send Reservation Notifications</h3>
-
-          <div className="controls">
-            <div className="control-group">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={dryRunReservation}
-                  onChange={(e) => setDryRunReservation(e.target.checked)}
-                  disabled={sendingReservation}
-                />
-                <span className="checkbox-label">
-                  Dry Run (Preview without sending)
-                </span>
-              </label>
-              <p className="help-text">
-                {dryRunReservation 
-                  ? '✓ No emails will be sent. Use this to preview what would happen.'
-                  : '⚠️ Real emails will be sent to all users with pending reservations.'}
-              </p>
-            </div>
-          </div>
-
-          <button
-            className={`send-btn ${sendingReservation ? 'loading' : ''} ${dryRunReservation ? 'dry-run' : 'real'}`}
-            onClick={handleSendReservationNotifications}
-            disabled={sendingReservation || reservationStats?.total === 0}
-            title={reservationStats?.total === 0 ? 'No pending reservations to notify' : ''}
-            style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}
-          >
-            {sendingReservation ? (
-              <>
-                <span className="spinner"></span>
-                {dryRunReservation ? 'Running Preview...' : 'Sending Notifications...'}
-              </>
-            ) : (
-              <>
-                {dryRunReservation ? '👁️ Preview Notifications' : '📧 Send Notifications'}
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
       {/* Pickup Reminder Section */}
       <div style={{ marginBottom: '40px' }}>
         <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '15px', color: '#333' }}>
@@ -565,7 +459,12 @@ const OverdueNotificationPanel = () => {
         <div className="statistics-section">
           <div 
             className="stat-card" 
-            style={{ cursor: 'auto', background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }}
+            style={{ cursor: 'pointer', transition: 'all 0.3s', background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }}
+            onClick={() => {
+              setPickupActionMessage(null);
+              setSelectedPickupIds([]);
+              setShowPickupDetail(true);
+            }}
             onMouseEnter={(e) => {
               e.currentTarget.style.transform = 'translateY(-5px)';
               e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.15)';
@@ -577,6 +476,7 @@ const OverdueNotificationPanel = () => {
           >
             <div className="stat-number">{pickupStats?.total ?? '—'}</div>
             <div className="stat-label">Books for Pickup Today</div>
+            <div style={{ fontSize: '12px', color: '#fff', marginTop: '8px' }}>Click to view details →</div>
           </div>
 
           <div 
@@ -657,6 +557,177 @@ const OverdueNotificationPanel = () => {
           </button>
         </div>
       </div>
+      {showPickupDetail && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pickup-detail-title"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.6)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 9999
+          }}
+        >
+          <div style={{
+            maxWidth: '800px',
+            width: '90%',
+            maxHeight: '85vh',
+            display: 'flex',
+            flexDirection: 'column',
+            borderRadius: '12px',
+            backgroundColor: '#fff',
+            boxShadow: '0 10px 40px rgba(0, 0, 0, 0.2)'
+          }}>
+            <div style={{
+              padding: '20px',
+              borderBottom: '1px solid #eee',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center'
+            }}>
+              <h2 id="pickup-detail-title" style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#333' }}>
+                Today's Book Pickups
+              </h2>
+              <button
+                onClick={() => setShowPickupDetail(false)}
+                aria-label="Close pickup details"
+                style={{ fontSize: '28px', background: 'none', border: 'none', cursor: 'pointer', color: '#999' }}
+              >
+                ×
+              </button>
+            </div>
+
+            <div style={{
+              overflowY: 'auto',
+              flex: 1,
+              padding: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px'
+            }}>
+              {pickupActionMessage && (
+                <p
+                  className={`detail-action-message ${pickupActionMessage.type}`}
+                  role={pickupActionMessage.type === 'error' ? 'alert' : 'status'}
+                >
+                  {pickupActionMessage.text}
+                </p>
+              )}
+              {pickupReservations.length === 0 ? (
+                <p style={{ textAlign: 'center', color: '#999', padding: '20px' }}>
+                  No books are scheduled for pickup today.
+                </p>
+              ) : (
+                pickupReservations.map((reservation, idx) => {
+                  const transactionId = String(reservation._id || '');
+                  const isSelected = selectedPickupIds.includes(transactionId);
+
+                  return (
+                    <div
+                      key={transactionId || idx}
+                      style={{
+                        padding: '14px',
+                        backgroundColor: '#f9f9f9',
+                        borderRadius: '6px',
+                        borderLeft: '4px solid #f5576c',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '12px'
+                      }}
+                    >
+                      <label style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flex: 1 }}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select pickup reminder for ${reservation.userEmail} — ${reservation.bookTitle}`}
+                          checked={isSelected}
+                          disabled={!transactionId || sendingPickup}
+                          onChange={() => {
+                            setSelectedPickupIds(current => (
+                              isSelected
+                                ? current.filter(id => id !== transactionId)
+                                : [...current, transactionId]
+                            ));
+                          }}
+                        />
+                        <span>
+                          <strong style={{ display: 'block', marginBottom: '6px', color: '#333' }}>
+                            📖 {reservation.bookTitle || 'Unknown Book'}
+                          </strong>
+                          <span style={{ display: 'block', margin: '4px 0', fontSize: '13px', color: '#666' }}>
+                            👤 {reservation.userEmail}
+                          </span>
+                          <span style={{ display: 'block', fontSize: '13px', color: '#666' }}>
+                            📅 Pickup date: {new Date(reservation.approvalDate).toLocaleDateString()}
+                          </span>
+                        </span>
+                      </label>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span style={{
+                          color: reservation.pickupReminderSent ? '#237804' : '#ad6800',
+                          fontSize: '12px',
+                          whiteSpace: 'nowrap'
+                        }}>
+                          {reservation.pickupReminderSent ? 'Email sent' : 'Not sent'}
+                        </span>
+                        <button
+                          className="overdue-action-btn send"
+                          onClick={() => handleSendSelectedPickupReminders([transactionId])}
+                          disabled={!transactionId || sendingPickup}
+                          title={`Send a pickup reminder to ${reservation.userEmail}`}
+                        >
+                          {pickupAction === transactionId ? 'Sending...' : 'Send email'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div style={{
+              padding: '15px 20px',
+              borderTop: '1px solid #eee',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '10px',
+              flexWrap: 'wrap'
+            }}>
+              <button
+                className="refresh-btn"
+                onClick={() => setSelectedPickupIds(allPickupIdsSelected ? [] : pickupIds)}
+                disabled={sendingPickup || pickupIds.length === 0}
+              >
+                {allPickupIdsSelected ? 'Clear selection' : 'Select all'}
+              </button>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button
+                  className="refresh-btn"
+                  onClick={() => setShowPickupDetail(false)}
+                  disabled={sendingPickup}
+                >
+                  Close
+                </button>
+                <button
+                  className="send-btn real"
+                  onClick={() => handleSendSelectedPickupReminders(selectedPickupIds)}
+                  disabled={sendingPickup || selectedPickupIds.length === 0}
+                  style={{ background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }}
+                >
+                  {pickupAction === 'selected'
+                    ? 'Sending...'
+                    : `Send email to selected (${selectedPickupIds.length})`}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {showResult && result && (
         <div className={`result-section ${result.success ? 'success' : 'error'}`}>
           <div className="result-header">
@@ -940,235 +1011,6 @@ const OverdueNotificationPanel = () => {
                 }}
                 onMouseLeave={(e) => {
                   e.target.style.backgroundColor = '#4CAF50';
-                }}
-              >
-                Send Notifications
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Reservation Result Section */}
-      {showReservationResult && reservationResult && (
-        <div className={`result-section ${reservationResult.success ? 'success' : 'error'}`}>
-          <div className="result-header">
-            <h3>
-              {reservationResult.isDryRun ? '👁️ Preview Results' : '📧 Reservation Notification Results'}
-            </h3>
-            <button 
-              className="close-btn"
-              onClick={() => setShowReservationResult(false)}
-            >
-              ×
-            </button>
-          </div>
-
-          {reservationResult.success ? (
-            <>
-              <div className="result-message success-message">
-                ✅ {reservationResult.data.message}
-              </div>
-
-              <div className="result-details">
-                <div className="detail-row">
-                  <span className="detail-label">Total Reservations:</span>
-                  <span className="detail-value">{reservationResult.data.reservationCount}</span>
-                </div>
-                <div className="detail-row">
-                  <span className="detail-label">Users Notified:</span>
-                  <span className="detail-value">{reservationResult.data.notificationsQueued}</span>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="result-message error-message">
-              ❌ Error: {reservationResult.error}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Reservation Detail Modal */}
-      {showReservationDetail && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.6)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 9999
-        }}>
-          <div style={{
-            maxWidth: '800px',
-            width: '90%',
-            maxHeight: '85vh',
-            display: 'flex',
-            flexDirection: 'column',
-            borderRadius: '12px',
-            backgroundColor: '#fff',
-            boxShadow: '0 10px 40px rgba(0, 0, 0, 0.2)',
-            zIndex: 10000
-          }}>
-            {/* Modal Header */}
-            <div style={{
-              padding: '20px',
-              borderBottom: '1px solid #eee',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center'
-            }}>
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#333' }}>
-                📖 Pending Reservations Details
-              </h2>
-              <button
-                onClick={() => setShowReservationDetail(false)}
-                style={{
-                  fontSize: '28px',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: '#999',
-                  padding: 0
-                }}
-              >
-                ×
-              </button>
-            </div>
-
-            {/* Modal Content */}
-            <div style={{ 
-              overflowY: 'auto', 
-              flex: 1, 
-              padding: '20px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px'
-            }}>
-              {pendingReservations.length === 0 ? (
-                <p style={{ textAlign: 'center', color: '#999', padding: '20px' }}>
-                  No pending reservations found.
-                </p>
-              ) : (
-                pendingReservations.map((reservation, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      padding: '14px',
-                      backgroundColor: '#f9f9f9',
-                      borderRadius: '6px',
-                      borderLeft: '4px solid #667eea',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start'
-                    }}
-                  >
-                    <div style={{ flex: 1 }}>
-                      <p style={{ 
-                        margin: '0 0 6px 0', 
-                        fontSize: '14px', 
-                        fontWeight: '600', 
-                        color: '#333' 
-                      }}>
-                        📖 {reservation.bookTitle || 'Unknown Book'}
-                      </p>
-                      <p style={{ 
-                        margin: '4px 0', 
-                        fontSize: '13px', 
-                        color: '#666' 
-                      }}>
-                        👤 User: <strong>{reservation.userEmail}</strong>
-                      </p>
-                      <p style={{ 
-                        margin: '4px 0', 
-                        fontSize: '13px', 
-                        color: '#666' 
-                      }}>
-                        📅 Requested: <strong>{new Date(reservation.startDate).toLocaleDateString()}</strong>
-                      </p>
-                    </div>
-                    <div style={{
-                      padding: '8px 12px',
-                      backgroundColor: '#EDE7F6',
-                      borderRadius: '6px',
-                      textAlign: 'center',
-                      marginLeft: '10px'
-                    }}>
-                      <p style={{
-                        margin: 0,
-                        fontSize: '14px',
-                        fontWeight: '700',
-                        color: '#667eea'
-                      }}>
-                        ⏳
-                      </p>
-                      <p style={{
-                        margin: '4px 0 0 0',
-                        fontSize: '11px',
-                        color: '#667eea',
-                        fontWeight: '600'
-                      }}>
-                        Pending
-                      </p>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div style={{
-              padding: '15px 20px',
-              borderTop: '1px solid #eee',
-              display: 'flex',
-              justifyContent: 'flex-end',
-              gap: '10px'
-            }}>
-              <button
-                onClick={() => setShowReservationDetail(false)}
-                style={{
-                  padding: '10px 20px',
-                  borderRadius: '6px',
-                  border: '2px solid #ddd',
-                  backgroundColor: '#fff',
-                  color: '#333',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  transition: 'all 0.3s'
-                }}
-                onMouseEnter={(e) => {
-                  e.target.style.backgroundColor = '#f0f0f0';
-                }}
-                onMouseLeave={(e) => {
-                  e.target.style.backgroundColor = '#fff';
-                }}
-              >
-                Close
-              </button>
-              <button
-                onClick={() => {
-                  setShowReservationDetail(false);
-                  setTimeout(() => handleSendReservationNotifications(), 100);
-                }}
-                style={{
-                  padding: '10px 20px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  color: '#fff',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  transition: 'all 0.3s'
-                }}
-                onMouseEnter={(e) => {
-                  e.target.style.opacity = '0.9';
-                }}
-                onMouseLeave={(e) => {
-                  e.target.style.opacity = '1';
                 }}
               >
                 Send Notifications
