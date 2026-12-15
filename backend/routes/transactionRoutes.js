@@ -406,6 +406,7 @@ router.post('/approve-reservation/:id', async (req, res) => {
     transaction.status = 'active';
     transaction.approvedBy = adminEmail;
     transaction.approvalDate = new Date();
+    transaction.endDate = new Date(transaction.approvalDate.getTime() + 24 * 60 * 60 * 1000);
     await transaction.save();
 
     // Move from PendingReservedBook to ReservedBook

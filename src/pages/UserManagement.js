@@ -268,11 +268,31 @@ const UserManagement = () => {
         setUsers(users.map(u => u._id === userId ? { ...u, ...editForm } : u));
         setEditingUser(null);
         setEditError("");
+        await Swal.fire({
+          title: "User Updated",
+          text: "User details were saved successfully.",
+          icon: "success",
+          confirmButtonText: "OK"
+        });
       } else {
-        setEditError(data.message || "Failed to update user.");
+        const message = data.message || "Failed to update user.";
+        setEditError(message);
+        await Swal.fire({
+          title: "Parañaledge",
+          text: message,
+          icon: "error",
+          confirmButtonText: "OK"
+        });
       }
     } catch (err) {
-      setEditError("Error updating user.");
+      const message = "Error updating user. Please try again.";
+      setEditError(message);
+      await Swal.fire({
+        title: "Parañaledge",
+        text: message,
+        icon: "error",
+        confirmButtonText: "OK"
+      });
     }
   };
 

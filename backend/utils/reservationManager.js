@@ -1,5 +1,6 @@
 const Transaction = require('../models/Transaction');
-const Book = require('../models/Book');
+const PendingReservedBook = require('../models/PendingReservedBook');
+const ReservedBook = require('../models/ReservedBook');
 const { sendReservationExpiredEmail, sendReservationReminderEmail } = require('./emailService');
 
 const RESERVATION_DURATION = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
@@ -21,6 +22,7 @@ const checkAndExpireReservations = async () => {
       // Update transaction status
       reservation.status = 'expired';
       await reservation.save();
+      await PendingReservedBook.deleteMany({ transactionId: reservation._id });
 
       // Send email notification
       try {
@@ -30,6 +32,27 @@ const checkAndExpireReservations = async () => {
         );
       } catch (emailError) {
         console.error('Failed to send expiration email:', emailError);
+      }
+    }
+
+    const expiredApprovedReservations = await Transaction.find({
+      type: 'reserve',
+      status: { $in: ['active', 'approved'] },
+      endDate: { $lt: now }
+    });
+
+    for (const reservation of expiredApprovedReservations) {
+      reservation.status = 'expired';
+      await reservation.save();
+      await ReservedBook.deleteMany({ transactionId: reservation._id });
+
+      try {
+        await sendReservationExpiredEmail(
+          reservation.userEmail,
+          reservation.bookTitle
+        );
+      } catch (emailError) {
+        console.error('Failed to send approved reservation expiration email:', emailError);
       }
     }
 
