@@ -124,6 +124,38 @@
   color: #9aa69e;
 }
 
+.transaction-history-filter-label {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 4px;
+  color: #748078;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.transaction-history-filter {
+  min-width: 132px;
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid #dfe7e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #34443a;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.transaction-history-filter:focus-visible {
+  outline: 3px solid rgba(59, 166, 107, 0.25);
+  outline-offset: 2px;
+}
+
 .transaction-history-export {
   display: flex;
   gap: 8px;
@@ -408,30 +440,6 @@
   overflow-wrap: anywhere;
 }
 
-.transaction-history-extra-details {
-  margin-top: 16px;
-}
-
-.transaction-history-extra-details h3 {
-  margin: 0 0 8px;
-  color: #405047;
-  font-size: 12px;
-}
-
-.transaction-history-extra-details pre {
-  max-height: 180px;
-  overflow: auto;
-  margin: 0;
-  padding: 12px;
-  border: 1px solid #e6ece8;
-  border-radius: 9px;
-  background: #f7f9f8;
-  color: #445249;
-  font: 11px/1.5 Consolas, "Courier New", monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 640px) {
   .transaction-history-overlay {
     padding: 10px;
@@ -459,6 +467,10 @@
   .transaction-history-export {
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+
+  .transaction-history-filter {
+    width: 100%;
   }
 
   .transaction-history-export button {

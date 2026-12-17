@@ -38,6 +38,17 @@ const getActionLabel = (action) =>
     .replace(/_/g, " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
+const getTransactionCategory = (log) => {
+  const action = (log.action || "").toLowerCase();
+  const description = (log.description || "").toLowerCase();
+  const text = `${action} ${description}`;
+
+  if (action === "return" || text.includes("return")) return "return";
+  if (action === "reserve" || action === "cancel_reservation" || text.includes("reserv")) return "reserve";
+  if (action === "borrow" || text.includes("borrow")) return "borrow";
+  return "";
+};
+
 const getExportRows = (logs) => logs.map((log) => ({
   Date: formatTimestamp(log.timestamp),
   Activity: log.description || getActionLabel(log.action),
@@ -54,6 +65,7 @@ const getFilename = (email, extension) => {
 
 const TransactionHistoryModal = ({ logs, userEmail, onClose }) => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [selectedLog, setSelectedLog] = useState(null);
 
   const historyLogs = useMemo(() => {
@@ -72,6 +84,7 @@ const TransactionHistoryModal = ({ logs, userEmail, onClose }) => {
           isLegacyReturnApproval;
       })
       .filter(isTransactionLog)
+      .filter((log) => categoryFilter === "all" || getTransactionCategory(log) === categoryFilter)
       .filter((log) => {
         if (!search) return true;
         const searchableText = [
@@ -85,7 +98,7 @@ const TransactionHistoryModal = ({ logs, userEmail, onClose }) => {
         return searchableText.includes(search);
       })
       .sort((left, right) => new Date(right.timestamp) - new Date(left.timestamp));
-  }, [logs, searchQuery, userEmail]);
+  }, [categoryFilter, logs, searchQuery, userEmail]);
 
   useEffect(() => {
     if (!selectedLog) return undefined;
@@ -180,6 +193,20 @@ const TransactionHistoryModal = ({ logs, userEmail, onClose }) => {
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
             />
+          </label>
+          <label className="transaction-history-filter-label">
+            <span>Type</span>
+            <select
+              className="transaction-history-filter"
+              value={categoryFilter}
+              onChange={(event) => setCategoryFilter(event.target.value)}
+              aria-label="Filter by transaction type"
+            >
+              <option value="all">All activity</option>
+              <option value="borrow">Borrow</option>
+              <option value="reserve">Reserve</option>
+              <option value="return">Return</option>
+            </select>
           </label>
           <div className="transaction-history-export">
             <button type="button" onClick={exportPdf} disabled={historyLogs.length === 0}>
@@ -312,12 +339,6 @@ const TransactionHistoryModal = ({ logs, userEmail, onClose }) => {
                   <dd>{selectedLog.status || "Not recorded"}</dd>
                 </div>
               </dl>
-              {selectedLog.details && (
-                <section className="transaction-history-extra-details">
-                  <h3>Additional details</h3>
-                  <pre>{JSON.stringify(selectedLog.details, null, 2)}</pre>
-                </section>
-              )}
             </div>
           </section>
         </div>
