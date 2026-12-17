@@ -6,12 +6,20 @@ import { autoTable } from "jspdf-autotable";
 import { useNavigate } from "react-router-dom";
 import "../components/App.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faTimes } from "@fortawesome/free-solid-svg-icons";
+import {
+  faArrowLeft,
+  faBookOpen,
+  faCalendarDay,
+  faChartBar,
+  faTimes,
+  faUsers
+} from "@fortawesome/free-solid-svg-icons";
 import logo from "../imgs/liblogo.png";
 import BooksListedChart from "../components/BooksListedChart";
 import BooksAddedTodayChart from "../components/BooksAddedTodayChart";
 import BorrowReturnChart from "../components/BorrowReturnChart";
 import MostBorrowedBooksChart from "../components/MostBorrowedBooksChart";
+import "../styles/analytics.css";
 
 const Analytics = ({ onClose }) => {
   const reportRef = useRef();
@@ -342,7 +350,7 @@ const Analytics = ({ onClose }) => {
   }, []);
 
   return (
-    <div className="dashboard">
+    <div className={`dashboard analytics-dashboard${onClose ? " analytics-embedded" : ""}`}>
       {!onClose && (
       <aside className="sidebar">
         <div className="logo2">
@@ -357,62 +365,85 @@ const Analytics = ({ onClose }) => {
       </aside>
       )}
 
-      <main className="main-content" style={onClose ? { width: '100%', marginLeft: 0, padding: '0', backgroundColor: 'transparent' } : {}}>
+      <main className="main-content analytics-main-content" style={onClose ? { width: '100%', marginLeft: 0, padding: '0', backgroundColor: 'transparent' } : {}}>
 
-        <section className="content" ref={reportRef} style={{ marginTop: "10px", padding: onClose ? "0 15px" : "0 30px" }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
-            <h2 className="page-title" style={{marginTop: "0px", fontSize: '28px'}}>Analytics Overview</h2>
+        <section className="content analytics-content" ref={reportRef}>
+          <div className="analytics-heading">
+            <div>
+              <p className="analytics-eyebrow">LIBRARY INSIGHTS</p>
+              <h1>Analytics overview</h1>
+              <p className="analytics-heading-description">Track collection activity, borrowing trends, and member growth.</p>
+            </div>
             {monthlyUsers.length === 0 && (
-              <button 
+              <button
+                type="button"
+                className="analytics-migration-button"
                 onClick={migrateUserTimestamps}
                 disabled={isMigrating}
-                style={{
-                  padding: '10px 20px',
-                  backgroundColor: isMigrating ? '#ccc' : '#2e7d32',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '6px',
-                  cursor: isMigrating ? 'not-allowed' : 'pointer',
-                  fontSize: '14px',
-                  fontWeight: 'bold',
-                  transition: 'all 0.3s ease'
-                }}
-                onMouseEnter={(e) => !isMigrating && (e.target.style.backgroundColor = '#1b5e20')}
-                onMouseLeave={(e) => !isMigrating && (e.target.style.backgroundColor = '#2e7d32')}
               >
-                {isMigrating ? '⏳ Migrating...' : '📊 Populate User Data'}
+                <FontAwesomeIcon icon={faChartBar} />
+                {isMigrating ? 'Migrating user data...' : 'Populate user data'}
               </button>
             )}
           </div>
 
           {migrationMessage && (
-            <div style={{
-              padding: '15px',
-              marginBottom: '20px',
-              borderRadius: '6px',
-              backgroundColor: migrationMessage.type === 'success' ? '#e8f5e9' : '#ffebee',
-              color: migrationMessage.type === 'success' ? '#2e7d32' : '#c62828',
-              border: `1px solid ${migrationMessage.type === 'success' ? '#4caf50' : '#f44336'}`
-            }}>
+            <div className={`analytics-migration-message ${migrationMessage.type}`} role="status">
               {migrationMessage.text}
             </div>
           )}
 
-          {error && <div className="error-message">{error}</div>}
+          {error && <div className="analytics-error-message" role="alert">{error}</div>}
 
-          <div style={{display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "15px", marginBottom: "30px", padding: "15px", width: "100%"}}>
-            <div style={{backgroundColor: "#f9f9f9", padding: "15px", borderRadius: "8px", height: "320px", overflow: "hidden", cursor: "pointer", transition: "all 0.3s ease"}} onClick={() => openBooksListedModal("all")} onMouseEnter={(e) => e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.15)"} onMouseLeave={(e) => e.currentTarget.style.boxShadow = "none"}>
-              <div style={{ height: "270px" }}>
+          <div className="analytics-kpi-grid">
+            <button type="button" className="analytics-kpi-card analytics-kpi-books" onClick={() => setSelectedModal('stored')}>
+              <span className="analytics-kpi-icon"><FontAwesomeIcon icon={faBookOpen} /></span>
+              <span className="analytics-kpi-label">Active stored books</span>
+              <strong className="analytics-kpi-value">{books.length}</strong>
+              <span className="analytics-kpi-hint">View collection details <span aria-hidden="true">→</span></span>
+            </button>
+            <button type="button" className="analytics-kpi-card analytics-kpi-added" onClick={() => setSelectedModal('today')}>
+              <span className="analytics-kpi-icon"><FontAwesomeIcon icon={faCalendarDay} /></span>
+              <span className="analytics-kpi-label">Books added today</span>
+              <strong className="analytics-kpi-value">{todayCount}</strong>
+              <span className="analytics-kpi-hint">View today's additions <span aria-hidden="true">→</span></span>
+            </button>
+            <button type="button" className="analytics-kpi-card analytics-kpi-borrowed" onClick={() => setSelectedModal('week')}>
+              <span className="analytics-kpi-icon"><FontAwesomeIcon icon={faChartBar} /></span>
+              <span className="analytics-kpi-label">Borrowed this week</span>
+              <strong className="analytics-kpi-value">{borrowedWeekCount}</strong>
+              <span className="analytics-kpi-hint">View borrow activity <span aria-hidden="true">→</span></span>
+            </button>
+            <button type="button" className="analytics-kpi-card analytics-kpi-users" onClick={() => setSelectedModal('monthlyUsers')}>
+              <span className="analytics-kpi-icon"><FontAwesomeIcon icon={faUsers} /></span>
+              <span className="analytics-kpi-label">Registered users</span>
+              <strong className="analytics-kpi-value">{monthlyUsers.reduce((sum, user) => sum + (user.count || 0), 0)}</strong>
+              <span className="analytics-kpi-hint">View monthly statistics <span aria-hidden="true">→</span></span>
+            </button>
+            <button type="button" className="analytics-kpi-card analytics-kpi-popular" onClick={() => setSelectedModal('mostBorrowed')}>
+              <span className="analytics-kpi-icon"><FontAwesomeIcon icon={faChartBar} /></span>
+              <span className="analytics-kpi-label">Popular titles</span>
+              <strong className="analytics-kpi-value">{mostBorrowedBooks.length}</strong>
+              <span className="analytics-kpi-hint">View most borrowed <span aria-hidden="true">→</span></span>
+            </button>
+          </div>
+
+          <div className="analytics-chart-grid">
+            <div className="analytics-chart-card analytics-inventory-chart" onClick={() => openBooksListedModal("all")}>
+              <div className="analytics-chart-caption">
+                <span>COLLECTION</span>
+                <span>View details <span aria-hidden="true">↗</span></span>
+              </div>
+              <div className="analytics-chart-visual analytics-inventory-visual">
                 <BooksListedChart books={books} />
               </div>
-              <div style={{ display: "flex", justifyContent: "center", gap: "10px", marginTop: "8px" }}>
+              <div className="analytics-chart-actions">
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     openBooksListedModal("available");
                   }}
-                  style={{ padding: "7px 12px", border: "none", borderRadius: "5px", backgroundColor: "#4caf50", color: "white", cursor: "pointer" }}
                 >
                   View Available
                 </button>
@@ -422,47 +453,37 @@ const Analytics = ({ onClose }) => {
                     e.stopPropagation();
                     openBooksListedModal("borrowed");
                   }}
-                  style={{ padding: "7px 12px", border: "none", borderRadius: "5px", backgroundColor: "#ffb300", color: "#333", cursor: "pointer" }}
                 >
                   View Borrowed
                 </button>
               </div>
             </div>
-            <div style={{backgroundColor: "#f9f9f9", padding: "15px", borderRadius: "8px", height: "280px", overflow: "hidden", cursor: "pointer", transition: "all 0.3s ease"}} onClick={() => setSelectedModal('monthlyUsers')} onMouseEnter={(e) => e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.15)"} onMouseLeave={(e) => e.currentTarget.style.boxShadow = "none"}>
-              <BooksAddedTodayChart monthlyUsers={monthlyUsers} />
+            <div className="analytics-chart-card" onClick={() => setSelectedModal('monthlyUsers')}>
+              <div className="analytics-chart-caption">
+                <span>MEMBER GROWTH</span>
+                <span>View details <span aria-hidden="true">↗</span></span>
+              </div>
+              <div className="analytics-chart-visual">
+                <BooksAddedTodayChart monthlyUsers={monthlyUsers} />
+              </div>
             </div>
-            <div style={{backgroundColor: "#f9f9f9", padding: "15px", borderRadius: "8px", height: "280px", overflow: "hidden", cursor: "pointer", transition: "all 0.3s ease"}} onClick={() => setSelectedModal('borrowReturn')} onMouseEnter={(e) => e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.15)"} onMouseLeave={(e) => e.currentTarget.style.boxShadow = "none"}>
-              <BorrowReturnChart borrowedBooks={borrowedBooks} allBooks={books} />
+            <div className="analytics-chart-card" onClick={() => setSelectedModal('borrowReturn')}>
+              <div className="analytics-chart-caption">
+                <span>TRANSACTION ACTIVITY</span>
+                <span>View details <span aria-hidden="true">↗</span></span>
+              </div>
+              <div className="analytics-chart-visual">
+                <BorrowReturnChart borrowedBooks={borrowedBooks} allBooks={books} />
+              </div>
             </div>
-            <div style={{backgroundColor: "#f9f9f9", padding: "15px", borderRadius: "8px", height: "280px", overflow: "hidden", cursor: "pointer", transition: "all 0.3s ease"}} onClick={() => setSelectedModal('mostBorrowed')} onMouseEnter={(e) => e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.15)"} onMouseLeave={(e) => e.currentTarget.style.boxShadow = "none"}>
-              <MostBorrowedBooksChart mostBorrowedBooks={mostBorrowedBooks} />
-            </div>
-          </div>
-
-          <div className="dashboard-summary">
-            <div className="summary-box" onClick={() => setSelectedModal('stored')} style={{ cursor: 'pointer', transition: 'all 0.3s ease' }} onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-              <h3>Total Active Stored Books</h3>
-              <p>{books.length}</p>
-            </div>
-
-            <div className="summary-box" onClick={() => setSelectedModal('today')} style={{ cursor: 'pointer', transition: 'all 0.3s ease' }} onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-              <h3>Books Added Today</h3>
-              <p>{todayCount}</p>
-            </div>
-
-            <div className="summary-box" onClick={() => setSelectedModal('week')} style={{ cursor: 'pointer', transition: 'all 0.3s ease' }} onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-              <h3>Books Borrowed Per Week</h3>
-              <p>{borrowedWeekCount}</p>
-            </div>
-
-            <div className="summary-box" onClick={() => setSelectedModal('monthlyUsers')} style={{ cursor: 'pointer', transition: 'all 0.3s ease' }} onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-              <h3>Monthly Users</h3>
-              <p>{monthlyUsers.reduce((sum, u) => sum + (u.count || 0), 0)}</p>
-            </div>
-
-            <div className="summary-box" onClick={() => setSelectedModal('mostBorrowed')} style={{ cursor: 'pointer', transition: 'all 0.3s ease' }} onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
-              <h3>Most Borrowed Books</h3>
-              <p>{mostBorrowedBooks.length}</p>
+            <div className="analytics-chart-card" onClick={() => setSelectedModal('mostBorrowed')}>
+              <div className="analytics-chart-caption">
+                <span>READING TRENDS</span>
+                <span>View details <span aria-hidden="true">↗</span></span>
+              </div>
+              <div className="analytics-chart-visual">
+                <MostBorrowedBooksChart mostBorrowedBooks={mostBorrowedBooks} />
+              </div>
             </div>
           </div>
 
