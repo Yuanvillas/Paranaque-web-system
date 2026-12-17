@@ -1,4 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faBook,
+  faArrowUpFromBracket,
+  faRotateLeft,
+  faHourglassHalf,
+  faFolderOpen
+} from '@fortawesome/free-solid-svg-icons';
 import './App.css';
 
 const AdminDashboardTable = ({ onViewResources }) => {
@@ -138,11 +146,11 @@ const AdminDashboardTable = ({ onViewResources }) => {
   }
 
   const metricCards = [
-    { label: 'Books Listed', value: stats.totalBooks, icon: '📚', id: 'books' },
-    { label: 'Times Book Issued', value: stats.borrowedBooks, icon: '📤', id: 'issued' },
-    { label: 'Times Books Returned', value: stats.returnedBooks, icon: '♻️', id: 'returned' },
-    { label: 'Ongoing Requests', value: stats.ongoingRequests, icon: '⏳', id: 'requests' },
-    { label: 'Listed Categories', value: stats.categoriesListed, icon: '📂', id: 'categories' }
+    { label: 'Books Listed', value: stats.totalBooks, icon: faBook, id: 'books' },
+    { label: 'Times Book Issued', value: stats.borrowedBooks, icon: faArrowUpFromBracket, id: 'issued' },
+    { label: 'Times Books Returned', value: stats.returnedBooks, icon: faRotateLeft, id: 'returned' },
+    { label: 'Ongoing Requests', value: stats.ongoingRequests, icon: faHourglassHalf, id: 'requests' },
+    { label: 'Listed Categories', value: stats.categoriesListed, icon: faFolderOpen, id: 'categories' }
   ];
 
   // Detail view components
@@ -467,100 +475,44 @@ const AdminDashboardTable = ({ onViewResources }) => {
   };
 
   return (
-    <div style={{ padding: '20px' }}>
-      
+    <div className="dashboard-metrics">
       {error && (
-        <div style={{
-          backgroundColor: '#ffebee',
-          color: '#c62828',
-          padding: '15px',
-          borderRadius: '8px',
-          marginBottom: '20px'
-        }}>
+        <div className="dashboard-metrics-error" role="alert">
           {error}
         </div>
       )}
 
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-        gap: '20px',
-        marginBottom: '40px'
-      }}>
-        {metricCards.map((card, idx) => (
-          <div
-            key={idx}
+      <div className="dashboard-metrics-heading">
+        <div>
+          <h2>Collection snapshot</h2>
+          <p>Current lending and catalog activity</p>
+        </div>
+      </div>
+
+      <div className="dashboard-metric-grid">
+        {metricCards.map((card) => (
+          <button
+            type="button"
+            key={card.id}
+            className={`dashboard-metric-card dashboard-metric-${card.id}`}
             onClick={() => handleCardClick(card.id)}
-            style={{
-              backgroundColor: 'white',
-              border: '1px solid #e0e0e0',
-              borderRadius: '12px',
-              padding: '25px',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-              transition: 'all 0.3s ease',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              textAlign: 'center',
-              position: 'relative',
-              ':hover': {
-                transform: 'translateY(-5px)',
-                boxShadow: '0 8px 16px rgba(0,0,0,0.12)'
-              }
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-5px)';
-              e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.12)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-            }}
           >
-            {/* Notification badge for Ongoing Requests */}
             {card.id === 'requests' && card.value > 0 && (
-              <div style={{
-                position: 'absolute',
-                top: '10px',
-                right: '10px',
-                backgroundColor: '#FF5252',
-                color: 'white',
-                borderRadius: '50%',
-                width: '28px',
-                height: '28px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '12px',
-                fontWeight: 'bold',
-                animation: 'pulse 1.5s infinite'
-              }}>
+              <span className="dashboard-metric-badge">
                 {card.value}
-              </div>
+              </span>
             )}
-            <div style={{
-              fontSize: '40px',
-              marginBottom: '15px'
-            }}>
-              {card.icon}
-            </div>
-            <div style={{
-              fontSize: '32px',
-              fontWeight: 'bold',
-              color: '#2e7d32',
-              marginBottom: '10px'
-            }}>
+            <span className="dashboard-metric-icon">
+              <FontAwesomeIcon icon={card.icon} />
+            </span>
+            <strong className="dashboard-metric-value">
               {card.value}
-            </div>
-            <div style={{
-              fontSize: '14px',
-              color: '#666',
-              fontWeight: '500'
-            }}>
+            </strong>
+            <span className="dashboard-metric-label">
               {card.label}
-            </div>
-          </div>
+            </span>
+            <span className="dashboard-metric-hint">View details <span aria-hidden="true">→</span></span>
+          </button>
         ))}
       </div>
 

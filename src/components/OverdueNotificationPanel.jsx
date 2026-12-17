@@ -313,8 +313,12 @@ const OverdueNotificationPanel = () => {
   return (
     <div className="overdue-panel">
       <div className="panel-header">
-        <h2>📚 Overdue Book Notifications</h2>
-        <button 
+        <div>
+          <p className="panel-eyebrow">ATTENTION REQUIRED</p>
+          <h2>Overdue book notifications</h2>
+          <p className="panel-description">Review late returns and manage member reminders.</p>
+        </div>
+        <button
           className="refresh-btn" 
           onClick={() => {
             fetchStatistics();
@@ -322,39 +326,32 @@ const OverdueNotificationPanel = () => {
           }}
           disabled={loading}
         >
-          🔄 Refresh
+          Refresh
         </button>
       </div>
 
       {/* Overdue Section */}
-      <div style={{ marginBottom: '40px' }}>
-        <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '15px', color: '#333' }}>
+      <div className="overdue-panel-section">
+        <h3 className="overdue-section-title">
           Overdue Books
         </h3>
         {/* Statistics Cards */}
-        <div className="statistics-section">
-        <div 
-          className="stat-card" 
-          style={{ cursor: 'pointer', transition: 'all 0.3s' }}
-          onClick={() => setShowOverdueDetail(true)}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'translateY(-5px)';
-            e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.15)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'translateY(0)';
-            e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
-          }}
-        >
-          <div className="stat-number">{stats?.total || 0}</div>
-          <div className="stat-label">Total Overdue</div>
-          <div style={{ fontSize: '12px', color: '#4CAF50', marginTop: '8px' }}>Click to view details →</div>
-        </div>
-        <div className="stat-card">
+        <div className="statistics-section overdue-statistics-section">
+          <button
+            type="button"
+            className="stat-card overdue-stat-card overdue-stat-total"
+            onClick={() => setShowOverdueDetail(true)}
+            aria-label={`View details for ${stats?.total || 0} overdue books`}
+          >
+            <span className="stat-number">{stats?.total || 0}</span>
+            <span className="stat-label">Total Overdue</span>
+            <span className="stat-action-hint">View overdue book details</span>
+          </button>
+        <div className="stat-card overdue-stat-card overdue-stat-affected">
           <div className="stat-number">{stats?.byUser || 0}</div>
           <div className="stat-label">Users Affected</div>
         </div>
-        <div className="stat-card">
+        <div className="stat-card overdue-stat-card overdue-stat-notification">
           <div className="stat-number">{stats?.requiresNotification || 0}</div>
           <div className="stat-label">Require Notification</div>
         </div>
@@ -446,67 +443,38 @@ const OverdueNotificationPanel = () => {
       </div>
 
       {/* Pickup Reminder Section */}
-      <div style={{ marginBottom: '40px' }}>
-        <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '15px', color: '#333' }}>
+      <div className="overdue-panel-section pickup-panel-section">
+        <h3 className="overdue-section-title">
           Today's Book Pickups
         </h3>
         {pickupStatsError && (
-          <p role="alert" style={{ color: '#b42318', marginBottom: '12px' }}>
+          <p className="pickup-stats-error" role="alert">
             {pickupStatsError}
           </p>
         )}
         {/* Pickup Statistics Cards */}
-        <div className="statistics-section">
-          <div 
-            className="stat-card" 
-            style={{ cursor: 'pointer', transition: 'all 0.3s', background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }}
+        <div className="statistics-section overdue-statistics-section pickup-statistics-section">
+          <button
+            type="button"
+            className="stat-card overdue-stat-card pickup-stat-total"
             onClick={() => {
               setPickupActionMessage(null);
               setSelectedPickupIds([]);
               setShowPickupDetail(true);
             }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-5px)';
-              e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.15)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
-            }}
+            aria-label={`View details for ${pickupStats?.total ?? 0} books for pickup`}
           >
-            <div className="stat-number">{pickupStats?.total ?? '—'}</div>
-            <div className="stat-label">Books for Pickup Today</div>
-            <div style={{ fontSize: '12px', color: '#fff', marginTop: '8px' }}>Click to view details →</div>
-          </div>
+            <span className="stat-number">{pickupStats?.total ?? '—'}</span>
+            <span className="stat-label">Books for Pickup Today</span>
+            <span className="stat-action-hint">View pickup details</span>
+          </button>
 
-          <div 
-            className="stat-card" 
-            style={{ cursor: 'auto', background: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)' }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-5px)';
-              e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.15)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
-            }}
-          >
+          <div className="stat-card overdue-stat-card pickup-stat-affected">
             <div className="stat-number">{pickupStats?.byUser ?? '—'}</div>
             <div className="stat-label">Users to Notify</div>
           </div>
 
-          <div 
-            className="stat-card" 
-            style={{ cursor: 'auto', background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-5px)';
-              e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.15)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
-            }}
-          >
+          <div className="stat-card overdue-stat-card pickup-stat-notification">
             <div className="stat-number">{pickupStats?.requiresNotification ?? '—'}</div>
             <div className="stat-label">Need Notification</div>
           </div>
@@ -538,11 +506,10 @@ const OverdueNotificationPanel = () => {
           </div>
 
           <button
-            className={`send-btn ${sendingPickup ? 'loading' : ''} ${dryRunPickup ? 'dry-run' : 'real'}`}
+            className={`send-btn pickup-send-btn ${sendingPickup ? 'loading' : ''} ${dryRunPickup ? 'dry-run' : 'real'}`}
             onClick={handleSendPickupReminders}
             disabled={sendingPickup || !pickupStats || pickupStats.total === 0 || Boolean(pickupStatsError)}
             title={pickupStats?.total === 0 ? 'No pickups scheduled for today' : ''}
-            style={{ background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }}
           >
             {sendingPickup ? (
               <>
