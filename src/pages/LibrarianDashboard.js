@@ -4,9 +4,17 @@ import React, { useState, useEffect } from "react";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import "../components/App.css";
+import "../styles/admin-dashboard.css";
 import logo from "../imgs/liblogo.png";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  faArrowUpFromBracket,
+  faBookOpen,
+  faCalendarDay,
+  faFileAlt,
+  faFolderOpen,
+  faHourglassHalf,
+  faRotateLeft,
   faUsers,
   faChartBar,
   faSignOutAlt,
@@ -518,6 +526,22 @@ const LibrarianDashboard = () => {
     }
   };
 
+  const entryStatCards = [
+    { label: "Total entries", value: entryStats.totalEntries, icon: faFileAlt, hint: "Activity records" },
+    { label: "Today's entries", value: entryStats.todayEntries, icon: faCalendarDay, hint: "View today's activity", onClick: handleTodayEntriesClick },
+    { label: "Active users", value: entryStats.activeUsers, icon: faUsers, hint: "View active users", onClick: handleActiveUsersClick },
+    { label: "Active admins", value: entryStats.activeAdmins, icon: faUser, hint: "View active admins", onClick: handleActiveAdminsClick },
+    { label: "Active librarians", value: entryStats.activeLibrarians, icon: faBookOpen, hint: "View active librarians", onClick: handleActiveLibrariansClick }
+  ];
+
+  const systemStatCards = [
+    { id: "books", label: "Books listed", value: systemStats.booksListed, icon: faBookOpen, hint: "View collection", onClick: handleBooksClick },
+    { id: "issued", label: "Books issued", value: systemStats.timesIssued, icon: faArrowUpFromBracket, hint: "View issued books", onClick: handleIssuedClick },
+    { id: "returned", label: "Books returned", value: systemStats.timesReturned, icon: faRotateLeft, hint: "View returned books", onClick: handleReturnedClick },
+    { id: "requests", label: "Ongoing requests", value: systemStats.ongoingRequests, icon: faHourglassHalf, hint: "Review requests", onClick: handleRequestsClick, badge: systemStats.ongoingRequests },
+    { id: "categories", label: "Listed categories", value: systemStats.listedCategories, icon: faFolderOpen, hint: "View categories", onClick: handleCategoriesClick }
+  ];
+
   const exportToCSV = (data, filename) => {
     if (!data || data.length === 0) {
       Swal.fire('No data', 'Nothing to export', 'info');
@@ -634,7 +658,7 @@ const LibrarianDashboard = () => {
   };
 
   return (
-    <div className="dashboard">
+    <div className="dashboard library-dashboard librarian-dashboard">
       <aside className="sidebar">
         <div className="logo2">
           <img style={{ width: '50px' }} src={logo} alt="School" />
@@ -664,40 +688,27 @@ const LibrarianDashboard = () => {
       </aside>
 
       <main className="main-content">
-        <header className="header" style={{ justifyContent: "right" }}>
+        <header className="header admin-dashboard-header">
           <div className="profile-container">
-            <div
+            <button
+              type="button"
               className="admin-profile-icon"
-              style={{
-                width: "48px",
-                height: "48px",
-                borderRadius: "50%",
-                background: "#e9ecef",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "2rem",
-                cursor: "pointer",
-                transition: "box-shadow 0.2s",
-                marginLeft: "auto",
-                marginRight: "auto"
-              }}
               onClick={() => setShowProfile(true)}
               title="View Profile"
+              aria-label="View profile"
             >
               {
                 user.profilePicture ? (
                   <img
                     src={user.profilePicture}
                     alt="Profile"
-                    style={{ width: "50px", height: "50px", borderRadius: "50%" }}
                   />
                 ) : (
-                  <FontAwesomeIcon style={{ color: "#ccc", fontSize: '25px' }} icon={faUser} />
+                  <FontAwesomeIcon icon={faUser} />
                 )
               }
 
-            </div>
+            </button>
             {showProfile && (
               <ProfileModal
                 initialUser={user}
@@ -714,421 +725,80 @@ const LibrarianDashboard = () => {
           </div>
         </header>
 
-        <section className="content">
-          <h1 style={{ fontWeight: '600', fontSize: '25px', marginTop: "-5px" }}>Dashboard Overview</h1>
+        <section className="content admin-dashboard-content">
+
+          <div className="admin-dashboard-heading">
+            <div>
+              <p className="admin-dashboard-eyebrow">LIBRARY OPERATIONS</p>
+              <h1>{selectedResource ? (selectedSubResource || selectedResource) : "Dashboard overview"}</h1>
+              <p>{selectedResource ? "Manage library resources and requests." : "Monitor activity, accounts, and collection performance at a glance."}</p>
+            </div>
+            {!selectedResource && (
+              <div className="admin-dashboard-date">
+                <span>Today</span>
+                <strong>{new Date().toLocaleDateString(undefined, {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric"
+                })}</strong>
+              </div>
+            )}
+          </div>
 
           {!selectedResource && (
             <>
-              {/* Entry Statistics Cards */}
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-                gap: '20px',
-                marginBottom: '30px',
-                marginTop: '20px'
-              }}>
-                <div 
-                  style={{
-                    backgroundColor: 'white',
-                    border: '1px solid #e0e0e0',
-                    borderRadius: '12px',
-                    padding: '25px',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                    textAlign: 'center',
-                    transition: 'all 0.3s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-5px)';
-                    e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.12)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                  }}
-                >
-                  <div style={{
-                    fontSize: '12px',
-                    color: '#999',
-                    fontWeight: '600',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                    marginBottom: '15px'
-                  }}>
-                    Total Entries
-                  </div>
-                  <div style={{
-                    fontSize: '36px',
-                    fontWeight: 'bold',
-                    color: '#00BFA5',
-                    marginBottom: '5px'
-                  }}>
-                    {entryStats.totalEntries}
-                  </div>
-                </div>
-
-                <div 
-                  onClick={handleTodayEntriesClick}
-                  style={{
-                    backgroundColor: 'white',
-                    border: '1px solid #e0e0e0',
-                    borderRadius: '12px',
-                    padding: '25px',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                    textAlign: 'center',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-5px)';
-                    e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.12)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                  }}
-                >
-                  <div style={{
-                    fontSize: '12px',
-                    color: '#999',
-                    fontWeight: '600',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                    marginBottom: '15px'
-                  }}>
-                    Today's Entries
-                  </div>
-                  <div style={{
-                    fontSize: '36px',
-                    fontWeight: 'bold',
-                    color: '#00BFA5',
-                    marginBottom: '5px'
-                  }}>
-                    {entryStats.todayEntries}
-                  </div>
-                </div>
-
-                <div 
-                  onClick={handleActiveUsersClick}
-                  style={{
-                    backgroundColor: 'white',
-                    border: '1px solid #e0e0e0',
-                    borderRadius: '12px',
-                    padding: '25px',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                    textAlign: 'center',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-5px)';
-                    e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.12)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                  }}
-                >
-                  <div style={{
-                    fontSize: '12px',
-                    color: '#999',
-                    fontWeight: '600',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                    marginBottom: '15px'
-                  }}>
-                    Active Users Online
-                  </div>
-                  <div style={{
-                    fontSize: '36px',
-                    fontWeight: 'bold',
-                    color: '#00BFA5',
-                    marginBottom: '5px'
-                  }}>
-                    {entryStats.activeUsers}
-                  </div>
-                </div>
-
-                <div
-                  onClick={handleActiveAdminsClick}
-                  style={{
-                    backgroundColor: '#fff',
-                    padding: '25px',
-                    borderRadius: '12px',
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                    transition: 'all 0.3s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-5px)';
-                    e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.12)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                  }}
-                >
-                  <div style={{
-                    fontSize: '12px',
-                    color: '#999',
-                    fontWeight: '600',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                    marginBottom: '15px'
-                  }}>
-                    Active Admins Online
-                  </div>
-                  <div style={{
-                    fontSize: '36px',
-                    fontWeight: 'bold',
-                    color: '#FF6F00',
-                    marginBottom: '5px'
-                  }}>
-                    {entryStats.activeAdmins}
-                  </div>
-                </div>
-
-                <div
-                  onClick={handleActiveLibrariansClick}
-                  style={{
-                    backgroundColor: '#fff',
-                    padding: '25px',
-                    borderRadius: '12px',
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                    transition: 'all 0.3s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-5px)';
-                    e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.12)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                  }}
-                >
-                  <div style={{
-                    fontSize: '12px',
-                    color: '#999',
-                    fontWeight: '600',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px',
-                    marginBottom: '15px'
-                  }}>
-                    Active Librarians Online
-                  </div>
-                  <div style={{
-                    fontSize: '36px',
-                    fontWeight: 'bold',
-                    color: '#8B5CF6',
-                    marginBottom: '5px'
-                  }}>
-                    {entryStats.activeLibrarians}
-                  </div>
-                </div>
+              <div className="entry-stats-grid">
+                {entryStatCards.map((card) => {
+                  const Card = card.onClick ? "button" : "div";
+                  return (
+                    <Card
+                      key={card.label}
+                      type={card.onClick ? "button" : undefined}
+                      className={`entry-stat-card ${card.onClick ? "" : "entry-stat-static"}`}
+                      onClick={card.onClick}
+                    >
+                      <span className="entry-stat-icon">
+                        <FontAwesomeIcon icon={card.icon} />
+                      </span>
+                      <span className="entry-stat-label">{card.label}</span>
+                      <strong className="entry-stat-value">{card.value}</strong>
+                      <span className="entry-stat-hint">{card.hint}</span>
+                    </Card>
+                  );
+                })}
               </div>
 
-              {/* System Statistics Cards */}
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '20px',
-                marginBottom: '30px',
-                marginTop: '20px'
-              }}>
-                <div 
-                  onClick={handleBooksClick}
-                  style={{
-                    backgroundColor: 'white',
-                    border: '1px solid #e0e0e0',
-                    borderRadius: '12px',
-                    padding: '20px',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                    textAlign: 'center',
-                    transition: 'all 0.3s ease',
-                    cursor: 'pointer'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-5px)';
-                    e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.12)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                  }}
-                >
-                  <div style={{ fontSize: '2.5rem', marginBottom: '10px' }}>📚</div>
-                  <div style={{
-                    fontSize: '28px',
-                    fontWeight: 'bold',
-                    color: '#2e7d32',
-                    marginBottom: '8px'
-                  }}>
-                    {systemStats.booksListed}
-                  </div>
-                  <div style={{ fontSize: '0.9rem', color: '#666' }}>Books Listed</div>
-                </div>
-
-                <div 
-                  onClick={handleIssuedClick}
-                  style={{
-                    backgroundColor: 'white',
-                    border: '1px solid #e0e0e0',
-                    borderRadius: '12px',
-                    padding: '20px',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                    textAlign: 'center',
-                    transition: 'all 0.3s ease',
-                    cursor: 'pointer'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-5px)';
-                    e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.12)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                  }}
-                >
-                  <div style={{ fontSize: '2.5rem', marginBottom: '10px' }}>📤</div>
-                  <div style={{
-                    fontSize: '28px',
-                    fontWeight: 'bold',
-                    color: '#1976d2',
-                    marginBottom: '8px'
-                  }}>
-                    {systemStats.timesIssued}
-                  </div>
-                  <div style={{ fontSize: '0.9rem', color: '#666' }}>Times Book Issued</div>
-                </div>
-
-                <div 
-                  onClick={handleReturnedClick}
-                  style={{
-                    backgroundColor: 'white',
-                    border: '1px solid #e0e0e0',
-                    borderRadius: '12px',
-                    padding: '20px',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                    textAlign: 'center',
-                    transition: 'all 0.3s ease',
-                    cursor: 'pointer'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-5px)';
-                    e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.12)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                  }}
-                >
-                  <div style={{ fontSize: '2.5rem', marginBottom: '10px' }}>♻️</div>
-                  <div style={{
-                    fontSize: '28px',
-                    fontWeight: 'bold',
-                    color: '#00897b',
-                    marginBottom: '8px'
-                  }}>
-                    {systemStats.timesReturned}
-                  </div>
-                  <div style={{ fontSize: '0.9rem', color: '#666' }}>Times Books Returned</div>
-                </div>
-
-                <div 
-                  onClick={handleRequestsClick}
-                  style={{
-                    backgroundColor: 'white',
-                    border: '1px solid #e0e0e0',
-                    borderRadius: '12px',
-                    padding: '20px',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                    textAlign: 'center',
-                    transition: 'all 0.3s ease',
-                    position: 'relative',
-                    cursor: 'pointer'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-5px)';
-                    e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.12)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                  }}
-                >
-                  {systemStats.ongoingRequests > 0 && (
-                    <div style={{
-                      position: 'absolute',
-                      top: '-10px',
-                      right: '-10px',
-                      backgroundColor: '#f44336',
-                      color: 'white',
-                      borderRadius: '50%',
-                      width: '28px',
-                      height: '28px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 'bold',
-                      fontSize: '14px'
-                    }}>
-                      {systemStats.ongoingRequests}
-                    </div>
-                  )}
-                  <div style={{ fontSize: '2.5rem', marginBottom: '10px' }}>⏳</div>
-                  <div style={{
-                    fontSize: '28px',
-                    fontWeight: 'bold',
-                    color: '#f57c00',
-                    marginBottom: '8px'
-                  }}>
-                    {systemStats.ongoingRequests}
-                  </div>
-                  <div style={{ fontSize: '0.9rem', color: '#666' }}>Ongoing Requests</div>
-                </div>
-
-                <div 
-                  onClick={handleCategoriesClick}
-                  style={{
-                    backgroundColor: 'white',
-                    border: '1px solid #e0e0e0',
-                    borderRadius: '12px',
-                    padding: '20px',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                    textAlign: 'center',
-                    transition: 'all 0.3s ease',
-                    cursor: 'pointer'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-5px)';
-                    e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.12)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                  }}
-                >
-                  <div style={{ fontSize: '2.5rem', marginBottom: '10px' }}>📁</div>
-                  <div style={{
-                    fontSize: '28px',
-                    fontWeight: 'bold',
-                    color: '#f9a825',
-                    marginBottom: '8px'
-                  }}>
-                    {systemStats.listedCategories}
-                  </div>
-                  <div style={{ fontSize: '0.9rem', color: '#666' }}>Listed Categories</div>
+              <div className="dashboard-metrics-heading">
+                <div>
+                  <h2>Collection snapshot</h2>
+                  <p>Current lending and catalog activity</p>
                 </div>
               </div>
-
-              {/* Overdue Notification Panel */}
-              <div style={{ marginTop: '30px' }}>
-                <OverdueNotificationPanel />
+              <div className="dashboard-metric-grid">
+                {systemStatCards.map((card) => (
+                  <button
+                    type="button"
+                    key={card.id}
+                    className={`dashboard-metric-card dashboard-metric-${card.id}`}
+                    onClick={card.onClick}
+                  >
+                    {card.badge > 0 && (
+                      <span className="dashboard-metric-badge">{card.badge}</span>
+                    )}
+                    <span className="dashboard-metric-icon">
+                      <FontAwesomeIcon icon={card.icon} />
+                    </span>
+                    <strong className="dashboard-metric-value">{card.value}</strong>
+                    <span className="dashboard-metric-label">{card.label}</span>
+                    <span className="dashboard-metric-hint">{card.hint} <span aria-hidden="true">→</span></span>
+                  </button>
+                ))}
               </div>
 
+              <OverdueNotificationPanel />
             </>
           )}
-
           {selectedResource === "Resources" ? (
             <div className="resource-submenu">
               {resourceOptions.map((option, idx) => (

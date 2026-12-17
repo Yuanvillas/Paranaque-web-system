@@ -1267,3 +1267,55 @@
     align-items: flex-start;
   }
 }
+
+.um-readonly-badge {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid #dfe8e2;
+  border-radius: 9px;
+  background: #f5f8f6;
+  color: #607066;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.um .um-role-badge {
+  display: inline-flex;
+  min-height: 25px;
+  align-items: center;
+  padding: 0 9px;
+  border: 1px solid #dce5df;
+  border-radius: 99px;
+  background: #f5f8f6;
+  color: #5b6b60;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.um .um-role-user {
+  border-color: #cfe0f0;
+  background: #f0f6fc;
+  color: #326c9f;
+}
+
+.um .um-role-librarian {
+  border-color: #eed9ac;
+  background: #fff8e9;
+  color: #8f6417;
+}
+
+.um .um-role-admin {
+  border-color: #efc9c7;
+  background: #fff3f2;
+  color: #a53d39;
+}
+
+.um .um-empty-cell {
+  padding: 28px;
+  color: #849087;
+  text-align: center;
+}

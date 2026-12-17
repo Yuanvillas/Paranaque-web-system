@@ -461,7 +461,7 @@ const AdminDashboard = () => {
   ];
 
   return (
-    <div className="dashboard admin-dashboard">
+    <div className="dashboard library-dashboard admin-dashboard">
       <aside className="sidebar">
         <div className="logo2">
           <img style={{ width: '50px' }} src={logo} alt="School" />
