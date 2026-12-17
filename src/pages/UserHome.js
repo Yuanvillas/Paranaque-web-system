@@ -563,30 +563,46 @@ const UserHome = () => {
   const max = maxDate.toISOString().split("T")[0];
 
   return (
-    <>
-      <div style={{ margin: "20px" }}>
+    <div className="user-home-page">
+      <section className="user-home-welcome">
+        <div>
+          <p className="user-home-eyebrow">YOUR DIGITAL LIBRARY</p>
+          <h1>Find your next favorite book</h1>
+          <p>Explore the collection, save titles for later, and keep your reading organized.</p>
+        </div>
+        <Link to="/user-home/shelf" className="user-home-welcome-link">
+          <FontAwesomeIcon icon={faBook} aria-hidden="true" />
+          <span>Go to My Shelf</span>
+        </Link>
+      </section>
+
+      <div className="user-home-recommendations" style={{ margin: "20px" }}>
         <div style={{ 
           backgroundColor: "#f9f9f9", 
           padding: "25px", 
           borderRadius: "8px", 
           marginBottom: "20px",
           boxShadow: "0 2px 8px rgba(0,0,0,0.08)"
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <h2 style={{ margin: '0', fontSize: '24px', fontWeight: '700', color: '#333' }}>📚 Recommended For You</h2>
+        }} className="user-home-recommendations-panel">
+          <div className="user-home-section-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+            <div>
+              <p className="user-home-eyebrow">BASED ON YOUR ACTIVITY</p>
+              <h2 className="user-home-section-title">Recommended for you</h2>
+            </div>
             <Link to="/user-home/shelf" className="no-underline">
-              <button className="shelf-button">
-                <FontAwesomeIcon icon={faBook} style={{ marginRight: "8px" }} />
+              <span className="shelf-button">
+                <FontAwesomeIcon icon={faBook} aria-hidden="true" />
                 My Shelf
-              </button>
+              </span>
             </Link>
           </div>
           
           {recommendedBooks.length > 0 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '15px' }}>
+            <div className="user-home-recommendations-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '15px' }}>
               {recommendedBooks.map(book => (
                 <div 
                   key={book._id} 
+                  className="user-home-recommendation-card"
                   onClick={() => openModal(book)}
                   style={{
                     cursor: 'pointer',
@@ -608,9 +624,9 @@ const UserHome = () => {
                   }}
                 >
                   <BookCover src={book.image} alt={book.title} compact />
-                  <p style={{ fontSize: '12px', fontWeight: '600', margin: '8px 0 4px', color: '#333', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{book.title}</p>
-                  <p style={{ fontSize: '11px', color: '#999', margin: '0 0 6px' }}>{book.author || 'Unknown Author'}</p>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <p className="user-home-recommendation-title" style={{ fontSize: '12px', fontWeight: '600', margin: '8px 0 4px', color: '#333', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{book.title}</p>
+                  <p className="user-home-recommendation-author" style={{ fontSize: '11px', color: '#999', margin: '0 0 6px' }}>{book.author || 'Unknown Author'}</p>
+                  <div className="user-home-recommendation-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                     <p style={{ fontSize: '10px', backgroundColor: '#e8f5e9', color: '#2e7d32', padding: '4px 8px', borderRadius: '4px', margin: '0', flex: 1 }}>{book.category || 'Uncategorized'}</p>
                     <button
                       onClick={(e) => {
@@ -637,7 +653,7 @@ const UserHome = () => {
               ))}
             </div>
           ) : (
-            <p style={{ color: '#999', fontSize: '14px', margin: '0', textAlign: 'center', padding: '20px' }}>
+            <p className="user-home-recommendations-empty" style={{ color: '#999', fontSize: '14px', margin: '0', textAlign: 'center', padding: '20px' }}>
               Start borrowing, reserving, or bookmarking books to get personalized recommendations!
             </p>
           )}
@@ -645,8 +661,8 @@ const UserHome = () => {
       </div>
 
       {/* Pagination and Filters controls */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '30px 10px', flexWrap: 'wrap', gap: '15px' }}>
-        {totalPages > 1 && <div className="pagination" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      <div className="user-home-catalog-controls" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '30px 10px', flexWrap: 'wrap', gap: '15px' }}>
+        {totalPages > 1 && <div className="pagination user-home-pagination" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <button 
               onClick={() => setPage((p) => Math.max(1, p - 1))} 
               disabled={page <= 1}
@@ -713,8 +729,8 @@ const UserHome = () => {
         </div>}
 
           {/* Filters */}
-          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="user-home-filters" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="user-home-filter-group" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
               <label style={{ fontSize: '14px', fontWeight: '600', color: '#333', whiteSpace: 'nowrap' }}>🔍 Status:</label>
               <select 
                 value={availabilityFilter}
@@ -739,7 +755,7 @@ const UserHome = () => {
               </select>
             </div>
 
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="user-home-filter-group" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <label style={{ fontSize: '14px', fontWeight: '600', color: '#333', whiteSpace: 'nowrap' }}>📂 Category:</label>
                 <select 
                   value={categoryFilter}
@@ -791,56 +807,58 @@ const UserHome = () => {
           </div>
       </div>
 
-      <div style={{ margin: "10px", marginTop: '-10px', borderTop: '1px #ccc solid' }} className="featured">
-        <h2 style={{ margin: "30px", fontSize: '20px', fontWeight: '600', marginBottom: '-10px' }}>Latest Books Added</h2>
-        <div className="book-list">
+      <section className="featured user-home-library-section" style={{ margin: "10px", marginTop: '-10px', borderTop: '1px #ccc solid' }}>
+        <div className="user-home-library-heading">
+          <div>
+            <p className="user-home-eyebrow">THE COLLECTION</p>
+            <h2 className="user-home-section-title">Latest books added</h2>
+          </div>
+          <span className="user-home-result-count">{filteredBooks.length} {filteredBooks.length === 1 ? "book" : "books"} on this page</span>
+        </div>
+        <div className="book-list user-home-book-grid">
           {filteredBooks.length > 0 ? (
             filteredBooks.map((book, idx) => (
               <div
-                key={idx}
-                className="book-item"
+                key={book._id || idx}
+                className="book-item user-home-book-card"
               >
                 {(() => {
                   const avail = book.availableStock ?? book.available ?? book.stock ?? 0;
                   return avail <= 0 ? (
-                    <span className="out-of-stock-badge">Not Available</span>
-                  ) : null;
+                    <span className="out-of-stock-badge user-home-availability-badge">Not available</span>
+                  ) : (
+                    <span className="user-home-availability-badge user-home-availability-badge--available">Available</span>
+                  );
                 })()}
                 <BookCover src={book.image} alt={book.title} />
-                <div style={{ padding: '20px' }} className="book-footer">
-                  <h4 className="user-home-book-title" title={book.title} style={{ textAlign: 'left' }}>{book.title}</h4>
+                <div className="book-footer user-home-book-footer">
+                  <div className="user-home-book-meta">
+                    <span>{book.category || "General collection"}</span>
+                    <span>{book.year || "Year unavailable"}</span>
+                  </div>
+                  <h4 className="user-home-book-title" title={book.title}>{book.title}</h4>
                   <div className="book-info-actions">
-                    <p>{book.year}</p>
                     <div className="book-actions">
-                      {(() => {
-                        const avail = book.availableStock ?? book.available ?? book.stock ?? 0;
-                        return (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openModal(book);
-                            }}
-                            title="View Book Details"
-                            style={{
-                              opacity: 1,
-                              cursor: 'pointer',
-                              background: avail > 0 ? '#0a66ff' : '#ff9800',
-                              border: 'none',
-                              color: 'white',
-                              padding: '8px 12px',
-                              borderRadius: 6
-                            }}
-                          >
-                            {avail > 0 ? <FontAwesomeIcon icon="book-open" /> : 'View'}
-                          </button>
-                        );
-                      })()}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openModal(book);
+                        }}
+                        title="View Book Details"
+                        className="user-home-view-book"
+                        aria-label={`View details for ${book.title}`}
+                      >
+                        <FontAwesomeIcon icon="book-open" aria-hidden="true" />
+                        <span>View details</span>
+                      </button>
 
                       <button
                         onClick={(e) => {
+                          e.stopPropagation();
                           handleBookmark(book._id)
                         }}
                         title="Bookmark"
+                        aria-label={`${isBookmarked(book._id) ? "Remove bookmark from" : "Bookmark"} ${book.title}`}
                       >
                         <FontAwesomeIcon
                           icon={isBookmarked(book._id) ? fasBookmark : farBookmark}
@@ -854,11 +872,11 @@ const UserHome = () => {
               </div>
             ))
           ) : (
-            <p>No books available.</p>
+            <p className="user-home-no-books">No books match these filters. Try changing your search or filters.</p>
           )}
 
         </div>
-      </div>
+      </section>
 
       {showModal && selectedBook && (
         <div className="modal-overlay user-home-book-modal-overlay" onClick={closeModal}>
@@ -942,7 +960,7 @@ const UserHome = () => {
 
       )}
 
-    </>
+    </div>
   );
 };
 

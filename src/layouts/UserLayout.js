@@ -20,6 +20,7 @@ import NotificationBell from "../components/NotificationBell";
 import "../components/App.css";
 import logo from "../imgs/liblogo.png";
 import { clearAuthData } from "../utils/authHelper";
+import "../styles/user-dashboard.css";
 
 // Create context
 export const SearchContext = createContext();
@@ -168,7 +169,7 @@ const UserLayout = () => {
   return (
     <UserProfileContext.Provider value={{ updateProfilePicture }}>
       <SearchContext.Provider value={searchTerm}>
-      <div className="dashboard">
+      <div className="dashboard user-dashboard-shell">
         <aside className="sidebar">
           <div className="logo2">
             <img style={{ width: '50px' }} src={logo} alt="School" />
