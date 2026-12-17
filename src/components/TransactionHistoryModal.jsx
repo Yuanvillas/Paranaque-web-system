@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import { autoTable } from "jspdf-autotable";
@@ -54,6 +54,7 @@ const getFilename = (email, extension) => {
 
 const TransactionHistoryModal = ({ logs, userEmail, onClose }) => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedLog, setSelectedLog] = useState(null);
 
   const historyLogs = useMemo(() => {
     const search = searchQuery.trim().toLowerCase();
@@ -85,6 +86,17 @@ const TransactionHistoryModal = ({ logs, userEmail, onClose }) => {
       })
       .sort((left, right) => new Date(right.timestamp) - new Date(left.timestamp));
   }, [logs, searchQuery, userEmail]);
+
+  useEffect(() => {
+    if (!selectedLog) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setSelectedLog(null);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedLog]);
 
   const exportExcel = () => {
     const worksheet = XLSX.utils.json_to_sheet(getExportRows(historyLogs));
@@ -194,7 +206,22 @@ const TransactionHistoryModal = ({ logs, userEmail, onClose }) => {
             </div>
           ) : (
             historyLogs.map((log, index) => (
-              <article className="transaction-history-entry" key={log._id || `${log.timestamp}-${index}`}>
+              <article
+                className="transaction-history-entry"
+                key={log._id || `${log.timestamp}-${index}`}
+                onClick={() => setSelectedLog(log)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setSelectedLog(log);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-haspopup="dialog"
+                aria-label={`View transaction details: ${log.description || getActionLabel(log.action)}`}
+                title="View full transaction details"
+              >
                 <div className="transaction-history-entry-marker" aria-hidden="true" />
                 <div className="transaction-history-entry-content">
                   <div className="transaction-history-entry-top">
@@ -216,6 +243,85 @@ const TransactionHistoryModal = ({ logs, userEmail, onClose }) => {
           )}
         </div>
       </section>
+      {selectedLog && (
+        <div
+          className="transaction-history-detail-overlay"
+          onMouseDown={(event) => {
+            event.stopPropagation();
+            if (event.target === event.currentTarget) setSelectedLog(null);
+          }}
+        >
+          <section
+            className="transaction-history-detail-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="transaction-detail-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <header className="transaction-history-detail-header">
+              <div>
+                <p className="transaction-history-eyebrow">TRANSACTION DETAILS</p>
+                <h2 id="transaction-detail-title">
+                  {getActionLabel(selectedLog.action)}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="transaction-history-close"
+                onClick={() => setSelectedLog(null)}
+                aria-label="Close transaction details"
+              >
+                ×
+              </button>
+            </header>
+            <div className="transaction-history-detail-content">
+              <div className="transaction-history-detail-description">
+                {selectedLog.description || getActionLabel(selectedLog.action)}
+              </div>
+              <dl className="transaction-history-detail-grid">
+                <div>
+                  <dt>Date and time</dt>
+                  <dd>{formatTimestamp(selectedLog.timestamp)}</dd>
+                </div>
+                <div>
+                  <dt>Book</dt>
+                  <dd>{selectedLog.bookTitle || "Not recorded"}</dd>
+                </div>
+                <div>
+                  <dt>Book ID</dt>
+                  <dd>{selectedLog.bookId || "Not recorded"}</dd>
+                </div>
+                <div>
+                  <dt>Transaction ID</dt>
+                  <dd>{selectedLog.transactionId || "Not recorded"}</dd>
+                </div>
+                <div>
+                  <dt>Account</dt>
+                  <dd>{selectedLog.userEmail || "Not recorded"}</dd>
+                </div>
+                <div>
+                  <dt>Performed by</dt>
+                  <dd>{getActor(selectedLog) || "Not recorded"}</dd>
+                </div>
+                <div>
+                  <dt>Action type</dt>
+                  <dd>{selectedLog.actionType || getActionLabel(selectedLog.action)}</dd>
+                </div>
+                <div>
+                  <dt>Result</dt>
+                  <dd>{selectedLog.status || "Not recorded"}</dd>
+                </div>
+              </dl>
+              {selectedLog.details && (
+                <section className="transaction-history-extra-details">
+                  <h3>Additional details</h3>
+                  <pre>{JSON.stringify(selectedLog.details, null, 2)}</pre>
+                </section>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 };
