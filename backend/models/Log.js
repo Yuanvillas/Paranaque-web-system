@@ -6,6 +6,10 @@ const logSchema = new mongoose.Schema({
     required: true,
     index: true
   },
+  performedBy: {
+    type: String,
+    index: true
+  },
   action: {
     type: String,
     enum: ['login', 'logout', 'borrow', 'reserve', 'return', 'cancel_reservation', 'cancel_transaction', 'approve_transaction', 'reject_transaction', 'create_hold', 'cancel_hold', 'register', 'create_admin', 'password_change', 'password_reset', 'profile_update', 'archive_book', 'archive_user', 'restore_user', 'overdue_notification', 'add_book'],

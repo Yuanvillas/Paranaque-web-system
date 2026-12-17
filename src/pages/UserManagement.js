@@ -1250,7 +1250,13 @@ const UserManagement = () => {
                 </div>
 
                 {(() => {
-                  const userLogs = logs.filter(log => log.userEmail === viewUserLogs);
+                  const userLogs = logs.filter(log =>
+                    log.userEmail === viewUserLogs ||
+                    log.performedBy === viewUserLogs ||
+                    log.details?.adminEmail === viewUserLogs ||
+                    log.details?.approvedBy === viewUserLogs ||
+                    (log.action === 'return' && (log.description || '').includes(`Approved by ${viewUserLogs}`))
+                  );
 
                   const relevantLogs = userLogs
                     .filter(log => {

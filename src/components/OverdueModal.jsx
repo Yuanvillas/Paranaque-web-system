@@ -17,11 +17,42 @@ import './OverdueModal.css';
  * - Communicates with admin/librarian for approval
  */
 
-const OverdueModal = ({ overdueBooks, userEmail }) => {
+const OverdueModal = ({ overdueBooks, userEmail, onAccessRestored }) => {
   const navigate = useNavigate();
   const [submittingBook, setSubmittingBook] = useState(null);
   const [requestedBooks, setRequestedBooks] = useState(new Set());
   const [bookConditions, setBookConditions] = useState({});
+  const [currentOverdueBooks, setCurrentOverdueBooks] = useState(overdueBooks);
+
+  useEffect(() => {
+    setCurrentOverdueBooks(overdueBooks);
+  }, [overdueBooks]);
+
+  useEffect(() => {
+    if (!userEmail) return undefined;
+
+    let isCurrent = true;
+    const refreshOverdueBooks = async () => {
+      try {
+        const response = await axios.get(
+          `https://paranaque-web-system.onrender.com/api/transactions/overdue/user/${encodeURIComponent(userEmail)}`
+        );
+        if (!isCurrent) return;
+
+        const latestOverdueBooks = Array.isArray(response.data.overdue) ? response.data.overdue : [];
+        setCurrentOverdueBooks(latestOverdueBooks);
+        if (latestOverdueBooks.length === 0) onAccessRestored?.();
+      } catch (error) {
+        console.error('Error refreshing overdue books:', error);
+      }
+    };
+
+    const interval = setInterval(refreshOverdueBooks, 15000);
+    return () => {
+      isCurrent = false;
+      clearInterval(interval);
+    };
+  }, [onAccessRestored, userEmail]);
 
   useEffect(() => {
     if (!userEmail) return;
@@ -166,8 +197,8 @@ const OverdueModal = ({ overdueBooks, userEmail }) => {
     return daysOverdue > 0 ? daysOverdue : 0;
   };
 
-  const allBooksRequested = overdueBooks.length > 0 && 
-    overdueBooks.every(book => requestedBooks.has(book._id));
+  const allBooksRequested = currentOverdueBooks.length > 0 &&
+    currentOverdueBooks.every(book => requestedBooks.has(book._id));
 
   return (
     <div className="overdue-modal-overlay">
@@ -183,8 +214,8 @@ const OverdueModal = ({ overdueBooks, userEmail }) => {
           </p>
 
           <div className="overdue-books-list">
-            {overdueBooks && overdueBooks.length > 0 ? (
-              overdueBooks.map((book) => {
+            {currentOverdueBooks.length > 0 ? (
+              currentOverdueBooks.map((book) => {
                 const isRequested = requestedBooks.has(book._id);
                 const daysOverdue = calculateDaysOverdue(book.endDate);
 
@@ -246,7 +277,7 @@ const OverdueModal = ({ overdueBooks, userEmail }) => {
             )}
           </div>
 
-          {allBooksRequested && overdueBooks.length > 0 && (
+          {allBooksRequested && currentOverdueBooks.length > 0 && (
             <div className="all-requests-submitted">
               <p>✓ All return requests have been submitted.</p>
               <p className="small-text">Your access will unlock automatically after a librarian/admin approves every request.</p>

@@ -70,7 +70,13 @@ const LibrarianUserManagement = () => {
   };
 
   const userLogs = logs
-    .filter(log => log.userEmail === viewUserLogs)
+    .filter(log =>
+      log.userEmail === viewUserLogs ||
+      log.performedBy === viewUserLogs ||
+      log.details?.adminEmail === viewUserLogs ||
+      log.details?.approvedBy === viewUserLogs ||
+      (log.action === 'return' && (log.description || '').includes(`Approved by ${viewUserLogs}`))
+    )
     .filter(log => isBorrowRelatedAction(log.action))
     .filter(log => {
       if (!historySearchQuery) return true;
@@ -363,7 +369,7 @@ const LibrarianUserManagement = () => {
                 alignItems: 'center'
               }}
             >
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#333' }}>User Borrowed & Reserved Books History</h2>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#333' }}>Book Transaction History</h2>
               <button 
                 className="um-modal-close" 
                 onClick={closeHistoryModal} 

@@ -263,6 +263,7 @@ router.post('/return/:transactionId', async (req, res) => {
 // Cancel reservation
 router.post('/cancel-reservation/:transactionId', async (req, res) => {
   try {
+    const { cancelledBy } = req.body || {};
     const transaction = await Transaction.findById(req.params.transactionId);
     if (!transaction) {
       return res.status(404).json({ message: 'Transaction not found' });
@@ -282,6 +283,7 @@ router.post('/cancel-reservation/:transactionId', async (req, res) => {
         transactionId: transaction._id,
         bookId: transaction.bookId,
         bookTitle: transaction.bookTitle,
+        performedBy: cancelledBy || transaction.userEmail,
         description: `Cancelled reservation for: ${transaction.bookTitle}`
       }).save()
     ]);
@@ -314,6 +316,7 @@ router.post('/cancel-pending/:transactionId', async (req, res) => {
         transactionId: transaction._id,
         bookId: transaction.bookId,
         bookTitle: transaction.bookTitle,
+        performedBy: transaction.userEmail,
         description: `Cancelled pending ${transaction.type} request for: ${transaction.bookTitle}`
       }).save()
     ]);
@@ -431,6 +434,7 @@ router.post('/approve-reservation/:id', async (req, res) => {
         bookId: transaction.bookId,
         bookTitle: transaction.bookTitle,
         transactionId: transaction._id,
+        performedBy: adminEmail,
         description: `Reservation approved by ${adminEmail}`,
         details: { adminEmail },
         status: 'success'
@@ -563,6 +567,18 @@ router.post('/approve-borrow/:id', async (req, res) => {
     console.log(`Saved book: availableStock=${book.availableStock}`);
 
     await transaction.save();
+
+    await new Log({
+      userEmail: transaction.userEmail,
+      performedBy: adminEmail,
+      action: 'approve_transaction',
+      actionType: 'transaction',
+      transactionId: transaction._id,
+      bookId: transaction.bookId,
+      bookTitle: transaction.bookTitle,
+      description: `Borrow request approved by ${adminEmail}: ${transaction.bookTitle}`,
+      details: { adminEmail }
+    }).save();
 
     if (transaction.sourceReservationId) {
       const reservation = await Transaction.findOneAndUpdate({
@@ -1005,6 +1021,8 @@ router.put('/return-requests/:requestId/approve', async (req, res) => {
         transactionId: transaction._id,
         bookId: book._id,
         bookTitle: book.title,
+        performedBy: approvedBy || 'Librarian',
+        details: { approvedBy: approvedBy || 'Librarian' },
         description: `Returned book: ${book.title} (Approved by ${approvedBy || 'Librarian'})`
       }).save()
     ]);

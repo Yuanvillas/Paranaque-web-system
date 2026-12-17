@@ -17,7 +17,6 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import ChatPopup from "../pages/ChatPopup";
 import NotificationBell from "../components/NotificationBell";
-import OverdueModal from "../components/OverdueModal";
 import "../components/App.css";
 import logo from "../imgs/liblogo.png";
 import { clearAuthData } from "../utils/authHelper";
@@ -71,13 +70,18 @@ const UserLayout = () => {
         throw new Error(data.message || "Unable to verify overdue books.");
       }
 
-      setOverdueBooks(Array.isArray(data.overdue) ? data.overdue : []);
+      const overdue = Array.isArray(data.overdue) ? data.overdue : [];
+      setOverdueBooks(overdue);
       setOverdueCheckError("");
+      if (overdue.length > 0) {
+        navigate("/", { replace: true, state: { overdueBooks: overdue } });
+      }
     } catch (error) {
       console.error("Error checking overdue books:", error);
       setOverdueCheckError("We couldn't verify your return status. Please retry before continuing.");
+      navigate("/", { replace: true });
     }
-  }, [userEmail]);
+  }, [navigate, userEmail]);
 
   useEffect(() => {
     checkOverdueBooks();
@@ -147,10 +151,6 @@ const UserLayout = () => {
     // Navigate to login page with replace to prevent back button access
     navigate("/", { replace: true });
   };
-
-  if (overdueBooks && overdueBooks.length > 0) {
-    return <OverdueModal overdueBooks={overdueBooks} userEmail={userEmail} />;
-  }
 
   if (overdueBooks === null || overdueCheckError) {
     return (

@@ -1,20 +1,41 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Swal from "sweetalert2";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import "../styles/loginregister.css";
 import schoolImage from "../imgs/schoolpic.png";
 import logo from "../imgs/liblogo.png";
 import PasswordInput from "../ui/PasswordInput";
 import { beginAuthSession, clearAuthData, hasAuthSession } from "../utils/authHelper";
+import OverdueModal from "../components/OverdueModal";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [form, setForm] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
+  const [overdueBooks, setOverdueBooks] = useState(() => (
+    Array.isArray(location.state?.overdueBooks) ? location.state.overdueBooks : null
+  ));
+  const [overdueCheckError, setOverdueCheckError] = useState("");
+
+  const checkOverdueBooks = useCallback(async (email) => {
+    const response = await fetch(
+      `https://paranaque-web-system.onrender.com/api/transactions/overdue/user/${encodeURIComponent(email)}`
+    );
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to verify overdue books.");
+    }
+    return Array.isArray(data.overdue) ? data.overdue : [];
+  }, []);
 
   // Check if user is already logged in and redirect
   useEffect(() => {
+    if (Array.isArray(location.state?.overdueBooks) && location.state.overdueBooks.length > 0) {
+      setOverdueBooks(location.state.overdueBooks);
+      return;
+    }
     if (!hasAuthSession()) return;
 
     // Older sessions predate the server-issued access token required by protected log APIs.
@@ -38,7 +59,18 @@ function Login() {
         if (userData.role === "admin" || userData.role === "librarian") {
           navigate("/admin-dashboard", { replace: true });
         } else {
-          navigate("/user-home", { replace: true });
+          checkOverdueBooks(userEmail)
+            .then((books) => {
+              if (books.length > 0) {
+                setOverdueBooks(books);
+                return;
+              }
+              navigate("/user-home", { replace: true });
+            })
+            .catch((error) => {
+              console.error("Error checking overdue books:", error);
+              setOverdueCheckError("We couldn't verify your return status. Retry before continuing.");
+            });
         }
       } catch (e) {
         console.error("Error parsing user data:", e);
@@ -46,7 +78,29 @@ function Login() {
     } else {
       clearAuthData();
     }
-  }, [navigate]);
+  }, [checkOverdueBooks, location.state, navigate]);
+
+  const retryOverdueCheck = async () => {
+    const userEmail = localStorage.getItem("userEmail");
+    if (!userEmail) {
+      clearAuthData();
+      return;
+    }
+
+    try {
+      setOverdueCheckError("");
+      const books = await checkOverdueBooks(userEmail);
+      if (books.length > 0) {
+        setOverdueBooks(books);
+        return;
+      }
+      setOverdueBooks(null);
+      navigate("/user-home", { replace: true });
+    } catch (error) {
+      console.error("Error checking overdue books:", error);
+      setOverdueCheckError("We couldn't verify your return status. Retry before continuing.");
+    }
+  };
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -102,6 +156,17 @@ function Login() {
         });
 
         console.log("User logged in:", user);
+        try {
+          const books = await checkOverdueBooks(user.email);
+          if (books.length > 0) {
+            setOverdueBooks(books);
+            return;
+          }
+        } catch (error) {
+          console.error("Error checking overdue books:", error);
+          setOverdueCheckError("We couldn't verify your return status. Retry before continuing.");
+          return;
+        }
         navigate("/user-home");
       }
     } catch (err) {
@@ -129,6 +194,16 @@ function Login() {
     }
   };
 
+  if (overdueBooks && overdueBooks.length > 0) {
+    return (
+      <OverdueModal
+        overdueBooks={overdueBooks}
+        userEmail={localStorage.getItem("userEmail") || ""}
+        onAccessRestored={() => navigate("/user-home", { replace: true })}
+      />
+    );
+  }
+
   return (
     <div className="auth-container">
       <div className="auth-wrapper">
@@ -138,6 +213,12 @@ function Login() {
         <div className="auth-card">
           <img className="logo" src={logo} alt="logo" />
           <h2>Welcome to Parañaledge</h2>
+          {overdueCheckError && (
+            <div role="alert" style={{ marginBottom: "12px", color: "#b71c1c" }}>
+              <p>{overdueCheckError}</p>
+              <button type="button" onClick={retryOverdueCheck}>Retry status check</button>
+            </div>
+          )}
           <form className="auth-form" onSubmit={handleLogin}>
             <input
               type="text"
