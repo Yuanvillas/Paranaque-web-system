@@ -5,11 +5,13 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faTrash, faUndo } from "@fortawesome/free-solid-svg-icons";
 import "../components/App.css";
 import "../styles/user-management.css";
+import "../styles/archived-users.css";
 
 const ArchivedUsers = () => {
   const [archivedUsers, setArchivedUsers] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
   const navigate = useNavigate();
 
   const fetchArchivedUsers = async () => {
@@ -18,7 +20,7 @@ const ArchivedUsers = () => {
       const res = await fetch("https://paranaque-web-system.onrender.com/api/auth/archived-users");
       const data = await res.json();
       if (res.ok) {
-        setArchivedUsers(data.users);
+        setArchivedUsers(Array.isArray(data.users) ? data.users : []);
         setError("");
       } else {
         setError(data.error || "Failed to fetch archived users.");
@@ -46,7 +48,7 @@ const ArchivedUsers = () => {
         method: "DELETE",
       });
       if (res.ok) {
-        setArchivedUsers(archivedUsers.filter(user => user._id !== userId));
+        setArchivedUsers((currentUsers) => currentUsers.filter(user => user._id !== userId));
         await Swal.fire({
           title: "Parañaledge",
           text: "User permanently deleted.",
@@ -134,7 +136,7 @@ const ArchivedUsers = () => {
         method: "PUT",
       });
       if (res.ok) {
-        setArchivedUsers(archivedUsers.filter(user => user._id !== userId));
+        setArchivedUsers((currentUsers) => currentUsers.filter(user => user._id !== userId));
         await Swal.fire({
           title: "Parañaledge",
           text: "User restored successfully.",
@@ -161,258 +163,177 @@ const ArchivedUsers = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <div style={styles.container}>
-        <p style={styles.loadingText}>Loading archived users...</p>
-      </div>
-    );
-  }
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredUsers = archivedUsers.filter((user) => {
+    const searchText = [
+      user.firstName,
+      user.lastName,
+      user.email,
+      user.contactNumber,
+      user.address,
+      user.role
+    ].filter(Boolean).join(" ").toLowerCase();
+    return searchText.includes(normalizedSearch);
+  });
+  const roleCounts = archivedUsers.reduce((counts, user) => {
+    const role = String(user.role || "user").toLowerCase();
+    counts[role] = (counts[role] || 0) + 1;
+    return counts;
+  }, {});
 
   return (
-    <div style={styles.container}>
-      <div style={styles.headerContainer}>
-        <button onClick={() => navigate(-1)} style={styles.backButton}>
-          <FontAwesomeIcon icon={faArrowLeft} style={{ marginRight: '8px' }} />
-          Back
-        </button>
-        <h1 style={styles.title}>Archived Users</h1>
-        <button
-          onClick={permanentlyDeleteAllUsers}
-          style={styles.deleteAllBtn}
-          disabled={archivedUsers.length === 0}
-        >
-          <FontAwesomeIcon icon={faTrash} style={{ marginRight: "8px" }} />
-          Delete All
-        </button>
-      </div>
+    <div className="dashboard">
+      <main className="main-content">
+        <section className="content">
+          <div className="um archived-users-page">
+            <header className="um-header">
+              <div className="um-heading">
+                <button className="um-back-btn" onClick={() => navigate("/admin/user-management")}>
+                  <FontAwesomeIcon icon={faArrowLeft} />
+                  <span>Users</span>
+                </button>
+                <div>
+                  <p className="um-eyebrow">ACCOUNT RECOVERY</p>
+                  <h1 className="um-title">Archived Users</h1>
+                  <p className="um-subtitle">Restore accounts or permanently remove archived records.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="archived-users-delete-all"
+                onClick={permanentlyDeleteAllUsers}
+                disabled={archivedUsers.length === 0}
+              >
+                <FontAwesomeIcon icon={faTrash} />
+                <span>Delete all</span>
+                <strong>{archivedUsers.length}</strong>
+              </button>
+            </header>
 
-      {error && <div style={styles.errorMessage}>{error}</div>}
+            {error && <div className="um-error" role="alert">{error}</div>}
 
-      {archivedUsers.length === 0 ? (
-        <div style={styles.noDataMessage}>
-          <p>No archived users found.</p>
-        </div>
-      ) : (
-        <div style={styles.tableWrapper}>
-          <table style={styles.table}>
-            <thead>
-              <tr style={styles.tableHeader}>
-                <th style={styles.th}>Name</th>
-                <th style={styles.th}>Email</th>
-                <th style={styles.th}>Contact</th>
-                <th style={styles.th}>Address</th>
-                <th style={styles.th}>Role</th>
-                <th style={styles.th}>Archived Date</th>
-                <th style={styles.th}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {archivedUsers.map((user) => (
-                <tr key={user._id} style={styles.tableRow}>
-                  <td style={styles.td}>
-                    {user.firstName} {user.lastName}
-                  </td>
-                  <td style={styles.td}>{user.email}</td>
-                  <td style={styles.td}>{user.contactNumber}</td>
-                  <td style={styles.td}>{user.address}</td>
-                  <td style={styles.td}>
-                    <span style={styles.roleBadge}>{user.role}</span>
-                  </td>
-                  <td style={styles.td}>
-                    {new Date(user.archivedAt).toLocaleDateString()}
-                  </td>
-                  <td style={styles.td}>
-                    <div style={styles.actionButtons}>
-                      <button
-                        onClick={() => restoreUser(user._id, user.email)}
-                        style={styles.restoreBtn}
-                        title="Restore user to active"
-                      >
-                        <FontAwesomeIcon icon={faUndo} />
-                      </button>
-                      <button
-                        onClick={() => permanentlyDeleteUser(user._id, user.email)}
-                        style={styles.deleteBtn}
-                        title="Permanently delete user"
-                      >
-                        <FontAwesomeIcon icon={faTrash} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            <div className="archived-users-stats">
+              <div className="archived-users-stat archived-users-stat-total">
+                <span>Total archived</span>
+                <strong>{archivedUsers.length}</strong>
+              </div>
+              <div className="archived-users-stat">
+                <span>Members</span>
+                <strong>{roleCounts.user || 0}</strong>
+              </div>
+              <div className="archived-users-stat">
+                <span>Librarians</span>
+                <strong>{roleCounts.librarian || 0}</strong>
+              </div>
+              <div className="archived-users-stat">
+                <span>Admins</span>
+                <strong>{roleCounts.admin || 0}</strong>
+              </div>
+            </div>
 
-      <div style={styles.statsContainer}>
-        <div style={styles.statCard}>
-          <div style={styles.statLabel}>Total Archived</div>
-          <div style={styles.statValue}>{archivedUsers.length}</div>
-        </div>
-      </div>
+            <div className="um-toolbar archived-users-toolbar">
+              <label className="um-search-field">
+                <span aria-hidden="true">⌕</span>
+                <input
+                  type="search"
+                  aria-label="Search archived users"
+                  placeholder="Search by name, email, contact, address, or role..."
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                />
+              </label>
+              <span className="archived-users-result-count">
+                {filteredUsers.length} {filteredUsers.length === 1 ? "account" : "accounts"}
+              </span>
+            </div>
+
+            {loading ? (
+              <div className="archived-users-state" role="status">Loading archived accounts...</div>
+            ) : archivedUsers.length === 0 ? (
+              <div className="archived-users-state">
+                <span className="archived-users-state-icon">✓</span>
+                <h2>No archived accounts</h2>
+                <p>Accounts you archive will appear here, where you can restore or permanently delete them.</p>
+              </div>
+            ) : filteredUsers.length === 0 ? (
+              <div className="archived-users-state">
+                <h2>No matching accounts</h2>
+                <p>Try a different search term.</p>
+              </div>
+            ) : (
+              <>
+                <div className="um-table-heading">
+                  <div>
+                    <h2>Archived account list</h2>
+                    <p>Restoring makes an account active again. Permanent deletion cannot be undone.</p>
+                  </div>
+                </div>
+                <div className="um-table-wrapper archived-users-table-wrapper">
+                  <table className="um-table archived-users-table">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Contact</th>
+                        <th>Address</th>
+                        <th>Role</th>
+                        <th>Archived</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredUsers.map((user) => {
+                        const role = String(user.role || "user").toLowerCase();
+                        const archivedDate = user.archivedAt && !Number.isNaN(new Date(user.archivedAt).getTime())
+                          ? new Date(user.archivedAt).toLocaleDateString()
+                          : "—";
+                        return (
+                          <tr key={user._id} className={`um-row um-row-${role}`}>
+                            <td>{[user.firstName, user.lastName].filter(Boolean).join(" ") || "Unnamed account"}</td>
+                            <td>{user.email || "—"}</td>
+                            <td>{user.contactNumber || "—"}</td>
+                            <td>{user.address || "—"}</td>
+                            <td>
+                              <span className={`archived-user-role archived-user-role-${role}`}>
+                                {role}
+                              </span>
+                            </td>
+                            <td>{archivedDate}</td>
+                            <td>
+                              <div className="archived-users-actions">
+                                <button
+                                  type="button"
+                                  className="archived-users-restore"
+                                  onClick={() => restoreUser(user._id, user.email)}
+                                  title="Restore user to active"
+                                >
+                                  <FontAwesomeIcon icon={faUndo} />
+                                  <span>Restore</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className="archived-users-delete"
+                                  onClick={() => permanentlyDeleteUser(user._id, user.email)}
+                                  title="Permanently delete user"
+                                >
+                                  <FontAwesomeIcon icon={faTrash} />
+                                  <span>Delete</span>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      </main>
     </div>
   );
-};
-
-const styles = {
-  container: {
-    padding: '24px',
-    maxWidth: '1200px',
-    margin: '0 auto',
-  },
-  headerContainer: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: '32px',
-  },
-  backButton: {
-    display: 'flex',
-    alignItems: 'center',
-    padding: '10px 16px',
-    backgroundColor: '#f1f3f6',
-    border: 'none',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    fontSize: '14px',
-    fontWeight: '600',
-    color: '#333',
-    transition: 'background-color 0.3s ease',
-  },
-  deleteAllBtn: {
-    display: 'flex',
-    alignItems: 'center',
-    padding: '10px 16px',
-    backgroundColor: '#d32f2f',
-    border: 'none',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    fontSize: '14px',
-    fontWeight: '600',
-    color: '#fff',
-    transition: 'background-color 0.3s ease',
-  },
-  title: {
-    fontSize: '28px',
-    fontWeight: '700',
-    color: '#333',
-    margin: 0,
-  },
-  errorMessage: {
-    padding: '12px 16px',
-    background: '#ffebee',
-    color: '#c62828',
-    borderRadius: '6px',
-    marginBottom: '16px',
-    border: '1px solid #ef5350',
-  },
-  noDataMessage: {
-    padding: '40px 16px',
-    textAlign: 'center',
-    color: '#999',
-    fontSize: '16px',
-    background: '#f9f9f9',
-    borderRadius: '8px',
-  },
-  tableWrapper: {
-    overflowX: 'auto',
-    marginBottom: '24px',
-    borderRadius: '8px',
-    border: '1px solid #e0e0e0',
-    background: '#fff',
-  },
-  table: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    fontSize: '14px',
-  },
-  tableHeader: {
-    background: '#1dbf73',
-    color: '#fff',
-    borderBottom: '2px solid #15a354',
-  },
-  th: {
-    padding: '14px 12px',
-    textAlign: 'left',
-    fontWeight: '600',
-    borderRight: '1px solid #0d7a47',
-  },
-  tableRow: {
-    borderBottom: '1px solid #f0f0f0',
-    transition: 'background-color 0.2s ease',
-  },
-  td: {
-    padding: '12px 12px',
-    color: '#333',
-  },
-  roleBadge: {
-    display: 'inline-block',
-    padding: '4px 8px',
-    backgroundColor: '#e3f2fd',
-    color: '#1976d2',
-    borderRadius: '4px',
-    fontSize: '12px',
-    fontWeight: '600',
-    textTransform: 'capitalize',
-  },
-  actionButtons: {
-    display: 'flex',
-    gap: '8px',
-  },
-  restoreBtn: {
-    padding: '6px 10px',
-    backgroundColor: '#4CAF50',
-    color: '#fff',
-    border: 'none',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '14px',
-    transition: 'background-color 0.3s ease',
-  },
-  deleteBtn: {
-    padding: '6px 10px',
-    backgroundColor: '#f44336',
-    color: '#fff',
-    border: 'none',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '14px',
-    transition: 'background-color 0.3s ease',
-  },
-  statsContainer: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-    gap: '16px',
-    marginTop: '24px',
-  },
-  statCard: {
-    padding: '16px',
-    background: '#f9f9f9',
-    borderRadius: '8px',
-    border: '1px solid #e0e0e0',
-    textAlign: 'center',
-  },
-  statLabel: {
-    fontSize: '12px',
-    color: '#666',
-    fontWeight: '600',
-    marginBottom: '8px',
-    textTransform: 'uppercase',
-  },
-  statValue: {
-    fontSize: '28px',
-    fontWeight: '700',
-    color: '#1dbf73',
-  },
-  loadingText: {
-    textAlign: 'center',
-    color: '#666',
-    fontSize: '16px',
-    marginTop: '40px',
-  },
 };
 
 export default ArchivedUsers;
