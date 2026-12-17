@@ -1,9 +1,9 @@
 {
   "files": {
     "main.css": "/static/css/main.2dc62944.css",
-    "main.js": "/static/js/main.13e9897f.js",
+    "main.js": "/static/js/main.09777c6e.js",
     "static/css/4006.95321e7c.chunk.css": "/static/css/4006.95321e7c.chunk.css",
-    "static/js/4006.7c46a1f4.chunk.js": "/static/js/4006.7c46a1f4.chunk.js",
+    "static/js/4006.15edc133.chunk.js": "/static/js/4006.15edc133.chunk.js",
     "static/css/3390.d26a5415.chunk.css": "/static/css/3390.d26a5415.chunk.css",
     "static/js/3390.5ff9ab5b.chunk.js": "/static/js/3390.5ff9ab5b.chunk.js",
     "static/css/1953.d26a5415.chunk.css": "/static/css/1953.d26a5415.chunk.css",
@@ -75,9 +75,9 @@
     "static/media/liblogo.png": "/static/media/liblogo.8209db199b59fda5f963.png",
     "index.html": "/index.html",
     "main.2dc62944.css.map": "/static/css/main.2dc62944.css.map",
-    "main.13e9897f.js.map": "/static/js/main.13e9897f.js.map",
+    "main.09777c6e.js.map": "/static/js/main.09777c6e.js.map",
     "4006.95321e7c.chunk.css.map": "/static/css/4006.95321e7c.chunk.css.map",
-    "4006.7c46a1f4.chunk.js.map": "/static/js/4006.7c46a1f4.chunk.js.map",
+    "4006.15edc133.chunk.js.map": "/static/js/4006.15edc133.chunk.js.map",
     "3390.d26a5415.chunk.css.map": "/static/css/3390.d26a5415.chunk.css.map",
     "3390.5ff9ab5b.chunk.js.map": "/static/js/3390.5ff9ab5b.chunk.js.map",
     "1953.d26a5415.chunk.css.map": "/static/css/1953.d26a5415.chunk.css.map",
@@ -147,6 +147,6 @@
   },
   "entrypoints": [
     "static/css/main.2dc62944.css",
-    "static/js/main.13e9897f.js"
+    "static/js/main.09777c6e.js"
   ]
 }

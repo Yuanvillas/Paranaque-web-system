@@ -17,7 +17,7 @@ import './OverdueModal.css';
  * - Communicates with admin/librarian for approval
  */
 
-const OverdueModal = ({ overdueBooks, userEmail, onAccessRestored }) => {
+const OverdueModal = ({ overdueBooks, userEmail, onAccessRestored, onLogout }) => {
   const navigate = useNavigate();
   const [submittingBook, setSubmittingBook] = useState(null);
   const [requestedBooks, setRequestedBooks] = useState(new Set());
@@ -108,10 +108,11 @@ const OverdueModal = ({ overdueBooks, userEmail, onAccessRestored }) => {
       clearAuthData();
       sessionStorage.clear();
 
-      // Redirect to login immediately
-      setTimeout(() => {
+      if (onLogout) {
+        onLogout();
+      } else {
         navigate('/', { replace: true });
-      }, 100);
+      }
     }
   };
 

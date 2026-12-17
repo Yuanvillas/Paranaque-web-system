@@ -277,6 +277,10 @@ function Login() {
           overdueBooks={overdueBooks}
           userEmail={localStorage.getItem("userEmail") || ""}
           onAccessRestored={() => navigate("/user-home", { replace: true })}
+          onLogout={() => {
+            setOverdueBooks(null);
+            navigate("/", { replace: true, state: null });
+          }}
         />
       )}
     </>
