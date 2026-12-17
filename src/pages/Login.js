@@ -194,92 +194,92 @@ function Login() {
     }
   };
 
-  if (overdueBooks && overdueBooks.length > 0) {
-    return (
-      <OverdueModal
-        overdueBooks={overdueBooks}
-        userEmail={localStorage.getItem("userEmail") || ""}
-        onAccessRestored={() => navigate("/user-home", { replace: true })}
-      />
-    );
-  }
-
   return (
-    <div className="auth-container">
-      <div className="auth-wrapper">
-        <div className="auth-image">
-          <img src={schoolImage} alt="School" />
-        </div>
-        <div className="auth-card">
-          <img className="logo" src={logo} alt="logo" />
-          <h2>Welcome to Parañaledge</h2>
-          {overdueCheckError && (
-            <div role="alert" style={{ marginBottom: "12px", color: "#b71c1c" }}>
-              <p>{overdueCheckError}</p>
-              <button type="button" onClick={retryOverdueCheck}>Retry status check</button>
-            </div>
-          )}
-          <form className="auth-form" onSubmit={handleLogin}>
-            <input
-              type="text"
-              name="email"
-              placeholder="Email"
-              value={form.email}
-              onChange={handleChange}
-              autoComplete="off"
-              required
-            />
-            <PasswordInput
-              type="password"
-              name="password"
-              placeholder="Password"
-              value={form.password}
-              onChange={handleChange}
-              required
-            />
-            <button type="submit" disabled={loading} style={{ opacity: loading ? 0.6 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}>
-              {loading ? "Logging in..." : "Log In"}
-            </button>
-          </form>
-          <div style={{ textAlign: "center", marginTop: "15px" }}>
-            Don’t have an account?{" "}
-            <Link to="/register" style={{ color: "#2e7d32", fontWeight: "bold" }}>
-              Register
-            </Link>
-          </div>          <div style={{ textAlign: "center", marginTop: "10px" }}>
-            <Link to="/forgot-password" style={{ color: "#2e7d32", fontWeight: "bold", fontSize: "14px" }}>
-              Forgot Password?
-            </Link>
+    <>
+      <div className="auth-container">
+        <div className="auth-wrapper">
+          <div className="auth-image">
+            <img src={schoolImage} alt="School" />
           </div>
-          <div style={{ textAlign: "center", marginTop: "20px", paddingTop: "20px", borderTop: "1px solid #e0e0e0" }}>
-            <button
-              type="button"
-              onClick={() => navigate("/landing")}
-              style={{
-                width: "100%",
-                padding: "10px",
-                backgroundColor: "#f5f5f5",
-                border: "2px solid #2e7d32",
-                color: "#2e7d32",
-                borderRadius: "4px",
-                cursor: "pointer",
-                fontWeight: "600",
-                fontSize: "14px",
-                transition: "all 0.3s ease"
-              }}
-              onMouseEnter={(e) => {
-                e.target.backgroundColor = "#e8f5e9";
-              }}
-              onMouseLeave={(e) => {
-                e.target.backgroundColor = "#f5f5f5";
-              }}
-            >
-              Browse Books Without Login
-            </button>
+          <div className="auth-card">
+            <img className="logo" src={logo} alt="logo" />
+            <h2>Welcome to Parañaledge</h2>
+            {overdueCheckError && (
+              <div role="alert" style={{ marginBottom: "12px", color: "#b71c1c" }}>
+                <p>{overdueCheckError}</p>
+                <button type="button" onClick={retryOverdueCheck}>Retry status check</button>
+              </div>
+            )}
+            <form className="auth-form" onSubmit={handleLogin}>
+              <input
+                type="text"
+                name="email"
+                placeholder="Email"
+                value={form.email}
+                onChange={handleChange}
+                autoComplete="off"
+                required
+              />
+              <PasswordInput
+                type="password"
+                name="password"
+                placeholder="Password"
+                value={form.password}
+                onChange={handleChange}
+                required
+              />
+              <button type="submit" disabled={loading} style={{ opacity: loading ? 0.6 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}>
+                {loading ? "Logging in..." : "Log In"}
+              </button>
+            </form>
+            <div style={{ textAlign: "center", marginTop: "15px" }}>
+              Don’t have an account?{" "}
+              <Link to="/register" style={{ color: "#2e7d32", fontWeight: "bold" }}>
+                Register
+              </Link>
+            </div>
+            <div style={{ textAlign: "center", marginTop: "10px" }}>
+              <Link to="/forgot-password" style={{ color: "#2e7d32", fontWeight: "bold", fontSize: "14px" }}>
+                Forgot Password?
+              </Link>
+            </div>
+            <div style={{ textAlign: "center", marginTop: "20px", paddingTop: "20px", borderTop: "1px solid #e0e0e0" }}>
+              <button
+                type="button"
+                onClick={() => navigate("/landing")}
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  backgroundColor: "#f5f5f5",
+                  border: "2px solid #2e7d32",
+                  color: "#2e7d32",
+                  borderRadius: "4px",
+                  cursor: "pointer",
+                  fontWeight: "600",
+                  fontSize: "14px",
+                  transition: "all 0.3s ease"
+                }}
+                onMouseEnter={(e) => {
+                  e.target.backgroundColor = "#e8f5e9";
+                }}
+                onMouseLeave={(e) => {
+                  e.target.backgroundColor = "#f5f5f5";
+                }}
+              >
+                Browse Books Without Login
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+      {overdueBooks && overdueBooks.length > 0 && (
+        <OverdueModal
+          overdueBooks={overdueBooks}
+          userEmail={localStorage.getItem("userEmail") || ""}
+          onAccessRestored={() => navigate("/user-home", { replace: true })}
+        />
+      )}
+    </>
   );
 }
 
