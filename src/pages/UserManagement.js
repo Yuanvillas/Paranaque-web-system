@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import "../components/App.css";
 import "../styles/user-management.css";
 import { isValidEmail } from "../utils/emailValidation";
+import TransactionHistoryModal from "../components/TransactionHistoryModal";
 
 const STREET_SUGGESTIONS_KEY = "registerStreetSuggestions";
 const MAX_STREET_SUGGESTIONS = 20;
@@ -22,7 +23,6 @@ const UserManagement = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [filterRole, setFilterRole] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [historySearchQuery, setHistorySearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(20);
   const [createForm, setCreateForm] = useState({
@@ -1215,91 +1215,11 @@ const UserManagement = () => {
           )}
 
           {viewUserLogs && (
-            <div className="modal-overlay">
-              <div className="modal-content">
-
-                <button className="modal-close-btn" onClick={() => {
-                  setViewUserLogs(null);
-                  setHistorySearchQuery('');
-                }}>
-                  ✕
-                </button>
-
-                <h2>Book transaction record</h2>
-
-                {/* Search bar inside modal */}
-                <div style={{ padding: '15px 20px', borderBottom: '1px solid #eee', backgroundColor: '#f5f5f5' }}>
-                  <input
-                    type="text"
-                    placeholder="🔍 Search book activities (title, action, date)..."
-                    value={historySearchQuery}
-                    onChange={(e) => setHistorySearchQuery(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '12px 14px',
-                      borderRadius: '6px',
-                      border: '2px solid #ddd',
-                      fontSize: '14px',
-                      boxSizing: 'border-box',
-                      transition: 'all 0.3s',
-                      fontFamily: 'Arial, sans-serif'
-                    }}
-                    onFocus={(e) => e.target.style.borderColor = '#4CAF50'}
-                    onBlur={(e) => e.target.style.borderColor = '#ddd'}
-                  />
-                </div>
-
-                {(() => {
-                  const userLogs = logs.filter(log =>
-                    log.userEmail === viewUserLogs ||
-                    log.performedBy === viewUserLogs ||
-                    log.details?.adminEmail === viewUserLogs ||
-                    log.details?.approvedBy === viewUserLogs ||
-                    (log.action === 'return' && (log.description || '').includes(`Approved by ${viewUserLogs}`))
-                  );
-
-                  const relevantLogs = userLogs
-                    .filter(log => {
-                      const action = (log.action || '').toLowerCase();
-                      const description = (log.description || '').toLowerCase();
-                      return ['borrow', 'reserve', 'return', 'cancel_reservation', 'cancel_transaction', 'approve_transaction', 'reject_transaction'].includes(action) ||
-                        description.includes('borrow') ||
-                        description.includes('return') ||
-                        description.includes('reserv');
-                    })
-                    .filter(log => {
-                      if (!historySearchQuery) return true;
-                      const searchLower = historySearchQuery.toLowerCase();
-                      return `${log.action || ''} ${log.description || ''}`.toLowerCase().includes(searchLower);
-                    })
-                    .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-
-                  if (relevantLogs.length === 0) {
-                    return <p style={{ textAlign: 'center', padding: '20px', color: '#999' }}>No logs available.</p>;
-                  }
-
-                  return (
-                    <div className="history-container">
-                      {relevantLogs.map((log, idx) => (
-                        <div key={idx} className="history-item">
-                          <p className="history-action">{log.description || log.action}</p>
-                          <p className="history-date">
-                            {new Date(log.timestamp).toLocaleString("en-US", {
-                              year: "numeric",
-                              month: "short",
-                              day: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit"
-                            })}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })()}
-
-              </div>
-            </div>
+            <TransactionHistoryModal
+              logs={logs}
+              userEmail={viewUserLogs}
+              onClose={() => setViewUserLogs(null)}
+            />
           )}
 
         </section>

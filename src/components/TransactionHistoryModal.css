@@ -1,0 +1,360 @@
+.transaction-history-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 11000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(4px);
+}
+
+.transaction-history-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 100%);
+  max-height: min(780px, 90vh);
+  overflow: hidden;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+  color: #17211b;
+  font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+.transaction-history-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 25px 28px 21px;
+  border-bottom: 1px solid #e8eee9;
+  background: linear-gradient(135deg, #f3fbf5 0%, #fff 75%);
+}
+
+.transaction-history-eyebrow {
+  margin: 0 0 7px;
+  color: #16834b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.transaction-history-header h2 {
+  margin: 0;
+  color: #16231b;
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.transaction-history-email {
+  margin: 6px 0 0;
+  color: #69766d;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.transaction-history-close {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #e4e9e5;
+  border-radius: 10px;
+  background: #fff;
+  color: #5b665e;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.transaction-history-close:hover {
+  transform: translateY(-1px);
+  background: #f0f8f2;
+  color: #14763f;
+}
+
+.transaction-history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px 12px;
+}
+
+.transaction-history-search {
+  display: flex;
+  min-width: 180px;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  border: 1px solid #dfe7e1;
+  border-radius: 10px;
+  background: #f8faf8;
+  color: #829087;
+}
+
+.transaction-history-search:focus-within {
+  border-color: #3ba66b;
+  box-shadow: 0 0 0 3px rgba(59, 166, 107, 0.12);
+}
+
+.transaction-history-search span {
+  font-size: 20px;
+}
+
+.transaction-history-search input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #23332a;
+  font: inherit;
+  font-size: 13px;
+}
+
+.transaction-history-search input::placeholder {
+  color: #9aa69e;
+}
+
+.transaction-history-export {
+  display: flex;
+  gap: 8px;
+}
+
+.transaction-history-export button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #dce7df;
+  border-radius: 10px;
+  background: #fff;
+  color: #34443a;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.transaction-history-export button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #8bc7a2;
+  background: #f5fbf6;
+}
+
+.transaction-history-export button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.export-file-badge {
+  display: inline-grid;
+  min-width: 28px;
+  height: 21px;
+  place-items: center;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.pdf-badge {
+  background: #fff0ef;
+  color: #cc3f36;
+}
+
+.excel-badge {
+  background: #e9f7ed;
+  color: #21834a;
+}
+
+.transaction-history-count {
+  padding: 2px 28px 10px;
+  color: #748078;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.transaction-history-list {
+  min-height: 150px;
+  overflow-y: auto;
+  padding: 0 24px 24px;
+}
+
+.transaction-history-entry {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 15px 16px;
+  border: 1px solid #e8eee9;
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.transaction-history-entry:hover {
+  transform: translateY(-1px);
+  border-color: #b8ddc4;
+  box-shadow: 0 6px 18px rgba(28, 89, 49, 0.07);
+}
+
+.transaction-history-entry-marker {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  margin-top: 5px;
+  border: 3px solid #d9f0e0;
+  border-radius: 50%;
+  background: #21834a;
+  box-sizing: content-box;
+}
+
+.transaction-history-entry-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.transaction-history-entry-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.transaction-history-action {
+  color: #1d6036;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.transaction-history-entry-top time {
+  flex: 0 0 auto;
+  color: #8a968e;
+  font-size: 11px;
+}
+
+.transaction-history-description {
+  margin: 7px 0 0;
+  color: #28362d;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.transaction-history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.transaction-history-meta span {
+  max-width: 100%;
+  padding: 5px 8px;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+  background: #f3f7f4;
+  color: #68766d;
+  font-size: 10px;
+}
+
+.transaction-history-empty {
+  display: grid;
+  justify-items: center;
+  padding: 45px 20px;
+  text-align: center;
+}
+
+.transaction-history-empty-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 50%;
+  background: #eff7f1;
+  color: #29814a;
+  font-size: 24px;
+}
+
+.transaction-history-empty h3 {
+  margin: 13px 0 4px;
+  color: #2c3b31;
+  font-size: 15px;
+}
+
+.transaction-history-empty p {
+  max-width: 330px;
+  margin: 0;
+  color: #839087;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .transaction-history-overlay {
+    padding: 10px;
+  }
+
+  .transaction-history-modal {
+    max-height: 94vh;
+    border-radius: 14px;
+  }
+
+  .transaction-history-header {
+    padding: 20px 18px 16px;
+  }
+
+  .transaction-history-header h2 {
+    font-size: 19px;
+  }
+
+  .transaction-history-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 13px 16px 10px;
+  }
+
+  .transaction-history-export {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .transaction-history-export button {
+    padding: 0 8px;
+  }
+
+  .transaction-history-count {
+    padding: 2px 18px 9px;
+  }
+
+  .transaction-history-list {
+    padding: 0 14px 16px;
+  }
+
+  .transaction-history-entry {
+    gap: 10px;
+    padding: 13px 12px;
+  }
+
+  .transaction-history-entry-top {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
