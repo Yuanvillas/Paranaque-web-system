@@ -619,18 +619,24 @@ const UserManagement = () => {
         <section className="content">
           <div className="um">
             <div className="um-header">
-              <button className="um-back-btn" onClick={() => navigate('/admin-dashboard')}>
-                ← Back
-              </button>
-              <h1 className="um-title">User Management</h1>
-              <div style={{ display: 'flex', gap: '10px' }}>
-                <button className="um-btn um-create" onClick={() => navigate('/admin/archived-users')}>
-                  📦 Archived Users
+              <div className="um-heading">
+                <button className="um-back-btn" onClick={() => navigate('/admin-dashboard')}>
+                  ← Dashboard
                 </button>
-                <button className="um-btn um-create" onClick={exportUsersToCSV}>
-                  📥 Export Users
+                <div>
+                  <p className="um-eyebrow">ACCOUNT DIRECTORY</p>
+                  <h1 className="um-title">User Management</h1>
+                  <p className="um-subtitle">{users.length} registered accounts</p>
+                </div>
+              </div>
+              <div className="um-header-actions">
+                <button className="um-btn um-action-secondary" onClick={() => navigate('/admin/archived-users')}>
+                  Archived Users
                 </button>
-                <button className="um-btn um-create" onClick={() => {
+                <button className="um-btn um-action-secondary" onClick={exportUsersToCSV}>
+                  Export Users
+                </button>
+                <button className="um-btn um-action-primary" onClick={() => {
                   setShowCreateModal(true);
                   setCreateForm({
                     firstName: "",
@@ -650,7 +656,7 @@ const UserManagement = () => {
                   setCreateCities([]);
                   setCreateBarangays([]);
                 }}>
-                  + Create New Account
+                  + Create Account
                 </button>
               </div>
             </div>
@@ -658,101 +664,40 @@ const UserManagement = () => {
             {error && <div className="um-error">{error}</div>}
 
             {/* Search Bar */}
-            <div style={{ marginBottom: '20px' }}>
+            <div className="um-toolbar">
+              <label className="um-search-field">
+                <span aria-hidden="true">⌕</span>
               <input
                 type="text"
-                placeholder="Search by name, email, or contact number..."
+                aria-label="Search users"
+                placeholder="Search by name, email, or contact..."
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                style={{
-                  width: '100%',
-                  padding: '12px 16px',
-                  borderRadius: '5px',
-                  border: '2px solid #ddd',
-                  fontSize: '14px',
-                  boxSizing: 'border-box',
-                  transition: 'border-color 0.3s'
-                }}
               />
-            </div>
-
-            {/* Filter Buttons */}
-            <div className="um-filter-buttons" style={{ marginBottom: '20px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <button 
-                className={`um-filter-btn ${filterRole === 'all' ? 'active' : ''}`}
-                onClick={() => {
-                  setFilterRole('all');
-                  setCurrentPage(1);
-                }}
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '5px',
-                  border: `2px solid ${filterRole === 'all' ? '#4CAF50' : '#ddd'}`,
-                  backgroundColor: filterRole === 'all' ? '#4CAF50' : 'white',
-                  color: filterRole === 'all' ? 'white' : '#333',
-                  cursor: 'pointer',
-                  fontWeight: 'bold'
-                }}
-              >
-                All Users ({users.length})
-              </button>
-              <button 
-                className={`um-filter-btn ${filterRole === 'user' ? 'active' : ''}`}
-                onClick={() => {
-                  setFilterRole('user');
-                  setCurrentPage(1);
-                }}
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '5px',
-                  border: `2px solid ${filterRole === 'user' ? '#2196F3' : '#ddd'}`,
-                  backgroundColor: filterRole === 'user' ? '#2196F3' : 'white',
-                  color: filterRole === 'user' ? 'white' : '#333',
-                  cursor: 'pointer',
-                  fontWeight: 'bold'
-                }}
-              >
-                Regular Users ({countUsersByRole('user')})
-              </button>
-              <button 
-                className={`um-filter-btn ${filterRole === 'librarian' ? 'active' : ''}`}
-                onClick={() => {
-                  setFilterRole('librarian');
-                  setCurrentPage(1);
-                }}
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '5px',
-                  border: `2px solid ${filterRole === 'librarian' ? '#FF9800' : '#ddd'}`,
-                  backgroundColor: filterRole === 'librarian' ? '#FF9800' : 'white',
-                  color: filterRole === 'librarian' ? 'white' : '#333',
-                  cursor: 'pointer',
-                  fontWeight: 'bold'
-                }}
-              >
-                Librarians ({countUsersByRole('librarian')})
-              </button>
-              <button 
-                className={`um-filter-btn ${filterRole === 'admin' ? 'active' : ''}`}
-                onClick={() => {
-                  setFilterRole('admin');
-                  setCurrentPage(1);
-                }}
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '5px',
-                  border: `2px solid ${filterRole === 'admin' ? '#F44336' : '#ddd'}`,
-                  backgroundColor: filterRole === 'admin' ? '#F44336' : 'white',
-                  color: filterRole === 'admin' ? 'white' : '#333',
-                  cursor: 'pointer',
-                  fontWeight: 'bold'
-                }}
-              >
-                Admins ({countUsersByRole('admin')})
-              </button>
+                </label>
+              <div className="um-filter-buttons" role="group" aria-label="Filter by account role">
+                {[
+                  { role: 'all', label: 'All accounts', count: users.length, className: 'um-filter-all' },
+                  { role: 'user', label: 'Members', count: countUsersByRole('user'), className: 'um-filter-user' },
+                  { role: 'librarian', label: 'Librarians', count: countUsersByRole('librarian'), className: 'um-filter-librarian' },
+                  { role: 'admin', label: 'Admins', count: countUsersByRole('admin'), className: 'um-filter-admin' }
+                ].map((filter) => (
+                  <button
+                    key={filter.role}
+                    type="button"
+                    className={`um-filter-btn ${filter.className} ${filterRole === filter.role ? 'active' : ''}`}
+                    onClick={() => {
+                      setFilterRole(filter.role);
+                      setCurrentPage(1);
+                    }}
+                  >
+                    {filter.label}<span>{filter.count}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
             {users.length === 0 ? (
@@ -786,50 +731,31 @@ const UserManagement = () => {
 
               return (
                 <div>
+                  <div className="um-table-heading">
+                    <div>
+                      <h2>Account list</h2>
+                      <p>Review profiles and manage access by role.</p>
+                    </div>
+                    <span>{filteredUsers.length} {filteredUsers.length === 1 ? 'result' : 'results'}</span>
+                  </div>
                   {totalPages > 1 && (
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      marginBottom: '20px',
-                      padding: '15px',
-                      backgroundColor: '#f5f5f5',
-                      borderRadius: '5px'
-                    }}>
+                    <div className="um-pagination">
                       <button
                         onClick={() => setCurrentPage(currentPage - 1)}
                         disabled={currentPage === 1}
-                        style={{
-                          padding: '10px 16px',
-                          backgroundColor: currentPage === 1 ? '#ccc' : '#4CAF50',
-                          color: 'white',
-                          border: 'none',
-                          borderRadius: '5px',
-                          cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-                          fontWeight: 'bold'
-                        }}
                       >
-                        ← Previous
+                        Previous
                       </button>
 
-                      <span style={{ fontSize: '14px', fontWeight: 'bold', color: '#333' }}>
-                        Page {currentPage} of {totalPages} (Showing {paginatedUsers.length} of {filteredUsers.length} users)
+                      <span className="um-page-info">
+                        Page {currentPage} of {totalPages}<small>Showing {paginatedUsers.length} of {filteredUsers.length} accounts</small>
                       </span>
 
                       <button
                         onClick={() => setCurrentPage(currentPage + 1)}
                         disabled={currentPage === totalPages}
-                        style={{
-                          padding: '10px 16px',
-                          backgroundColor: currentPage === totalPages ? '#ccc' : '#4CAF50',
-                          color: 'white',
-                          border: 'none',
-                          borderRadius: '5px',
-                          cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-                          fontWeight: 'bold'
-                        }}
                       >
-                        Next →
+                        Next
                       </button>
                     </div>
                   )}
@@ -860,14 +786,6 @@ const UserManagement = () => {
                               <tr
                                 key={user._id}
                                 className={`um-row um-row-${role}`}
-                                style={{
-                                  borderLeft: role === 'admin' ? '4px solid #F44336' :
-                                    role === 'librarian' ? '4px solid #FF9800' :
-                                      '4px solid #2196F3',
-                                  backgroundColor: role === 'admin' ? '#FFEBEE' :
-                                    role === 'librarian' ? '#FFF3E0' :
-                                      'transparent'
-                                }}
                               >
                                 <td>{user.firstName} {user.lastName}</td>
                                 <td>{user.email}</td>
@@ -881,12 +799,6 @@ const UserManagement = () => {
                                     value={role}
                                     onChange={(e) => handleChangeUserRole(e, user._id)}
                                     disabled={updatingRoleUserId === user._id}
-                                    style={{
-                                      fontWeight: 'bold',
-                                      color: role === 'admin' ? '#F44336' :
-                                        role === 'librarian' ? '#FF9800' :
-                                          '#2196F3'
-                                    }}
                                   >
                                     <option value="user">User</option>
                                     <option value="admin">Admin</option>
