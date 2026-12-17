@@ -605,36 +605,40 @@ const BooksTable = () => {
   };
 
   if (loading) {
-    return <div className="pending-container"><h2>Books</h2><p>Loading books...</p></div>;
+    return <div className="pending-container books-table-view"><h2>Books</h2><p>Loading books...</p></div>;
   }
 
   return (
-    <div className="pending-container">
+    <div className="pending-container books-table-view">
       <div className="header-row">
         <h2 className="page-title">
-          📗 Books 
-          <span style={{ fontSize: '0.75em', color: '#666', marginLeft: '15px', fontWeight: 'normal' }}>
+          <span className="resource-title-icon" aria-hidden="true">📗</span> Books
+          <span className="resource-book-total">
             (Total: {books.length})
           </span>
         </h2>
 
-        <div className="search-container ">
-          <input type="text" placeholder="Search by any field: title, author, subject, category, publisher, accession #, call #, collection type, source of funds, year, stock, shelf..." onChange={(e) => setSearchTerm(e.target.value)} />
+        <div className="search-container resource-toolbar">
+          <input
+            type="text"
+            aria-label="Search books"
+            placeholder="Search books by title, author, subject, or ID..."
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
           <button 
             onClick={() => {
               console.log("🔘 Add Books button clicked");
               setShowAddBookModal(true);
             }} 
-            className="um-btn um-edit" 
-            style={{ paddingTop: "10px", paddingBottom: "10px", cursor: "pointer", zIndex: 10 }} 
+            className="um-btn um-edit resource-toolbar-button"
             type="button"
           >
             Add Books
           </button>
-          <button onClick={() => setShowExportModal(true)} className="um-btn um-edit" style={{ paddingTop: "10px", paddingBottom: "10px" }} title="Export to Excel or PDF" type="button">
+          <button onClick={() => setShowExportModal(true)} className="um-btn um-edit resource-toolbar-button" title="Export to Excel or PDF" type="button">
             📥 Export
           </button>
-          <button onClick={() => fetchAllBooks()} className="um-btn um-edit" style={{ paddingTop: "10px", paddingBottom: "10px" }} title="Refresh now (automatically every minute)" type="button">
+          <button onClick={() => fetchAllBooks()} className="um-btn um-edit resource-toolbar-button" title="Refresh now (automatically every minute)" type="button">
             🔄 Refresh
           </button>
         </div>
@@ -643,27 +647,11 @@ const BooksTable = () => {
       {error && <div className="error-message">{error}</div>}
       
       {/* Filter Controls */}
-      <div style={{ 
-        margin: '15px 0', 
-        padding: '15px', 
-        backgroundColor: '#f5f5f5', 
-        borderRadius: '8px',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-        gap: '10px',
-        alignItems: 'center'
-      }}>
+      <div className="resource-filter-bar">
         <select 
           value={filterCatalog}
           onChange={(e) => { setFilterCatalog(e.target.value); setCurrentPage(1); }}
-          style={{
-            padding: '8px 10px',
-            border: '1px solid #ddd',
-            borderRadius: '4px',
-            backgroundColor: '#fff',
-            fontSize: '14px',
-            cursor: 'pointer'
-          }}
+          aria-label="Filter by catalog"
         >
           <option value="all">All Catalogs</option>
           {catalogOptions.map((catalog) => (
@@ -674,14 +662,7 @@ const BooksTable = () => {
         <select 
           value={filterYear} 
           onChange={(e) => { setFilterYear(e.target.value); setCurrentPage(1); }}
-          style={{
-            padding: '8px 10px',
-            border: '1px solid #ddd',
-            borderRadius: '4px',
-            backgroundColor: '#fff',
-            fontSize: '14px',
-            cursor: 'pointer'
-          }}
+          aria-label="Filter by year"
         >
           <option value="all">All Years</option>
           {[...new Set(books.map(b => b.year).filter(Boolean))].sort((a, b) => b - a).map(year => (
@@ -692,14 +673,7 @@ const BooksTable = () => {
         <select 
           value={filterBookStatus} 
           onChange={(e) => { setFilterBookStatus(e.target.value); setCurrentPage(1); }}
-          style={{
-            padding: '8px 10px',
-            border: '1px solid #ddd',
-            borderRadius: '4px',
-            backgroundColor: '#fff',
-            fontSize: '14px',
-            cursor: 'pointer'
-          }}
+          aria-label="Filter by availability status"
         >
           <option value="all">All Status</option>
           {[...new Set(books.map(b => b.status || 'Available').filter(Boolean))].sort().map(status => (
@@ -710,14 +684,7 @@ const BooksTable = () => {
         <select 
           value={filterCollectionType} 
           onChange={(e) => { setFilterCollectionType(e.target.value); setCurrentPage(1); }}
-          style={{
-            padding: '8px 10px',
-            border: '1px solid #ddd',
-            borderRadius: '4px',
-            backgroundColor: '#fff',
-            fontSize: '14px',
-            cursor: 'pointer'
-          }}
+          aria-label="Filter by collection type"
         >
           <option value="all">All Collections</option>
           {[...new Set(books.map(b => b.collectionType || 'Reference & General').filter(Boolean))].sort().map(col => (
@@ -734,26 +701,14 @@ const BooksTable = () => {
             setSearchTerm('');
             setCurrentPage(1);
           }}
-          style={{
-            padding: '8px 15px',
-            backgroundColor: '#2e7d32',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '4px',
-            fontSize: '14px',
-            cursor: 'pointer',
-            fontWeight: '600',
-            transition: 'background-color 0.2s'
-          }}
-          onMouseOver={(e) => e.target.style.backgroundColor = '#1b5e20'}
-          onMouseOut={(e) => e.target.style.backgroundColor = '#2e7d32'}
+          className="resource-clear-filters"
         >
           🔄 Clear Filters
         </button>
       </div>
 
       {filteredBooks.length > 0 && (
-        <div style={{ fontSize: '13px', color: '#666', margin: '5px 0 10px 0' }}>
+        <div className="resource-results-meta">
           Showing {filteredBooks.length} of {books.length} books
         </div>
       )}
@@ -802,54 +757,32 @@ const BooksTable = () => {
         return (
           <div>
             {totalPages > 1 && (
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '20px',
-                padding: '15px',
-                backgroundColor: '#f5f5f5',
-                borderRadius: '5px'
-              }}>
+              <div className="resource-pagination">
                 <button
+                  type="button"
+                  className="resource-page-button"
                   onClick={() => setCurrentPage(currentPage - 1)}
                   disabled={currentPage === 1}
-                  style={{
-                    padding: '10px 16px',
-                    backgroundColor: currentPage === 1 ? '#ccc' : '#4CAF50',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '5px',
-                    cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-                    fontWeight: 'bold'
-                  }}
                 >
                   ← Previous
                 </button>
 
-                <span style={{ fontSize: '14px', fontWeight: 'bold', color: '#333' }}>
+                <span className="resource-page-count">
                   Page {currentPage} of {totalPages} (Showing {paginatedBooks.length} of {filteredBooks.length} books)
                 </span>
 
                 <button
+                  type="button"
+                  className="resource-page-button"
                   onClick={() => setCurrentPage(currentPage + 1)}
                   disabled={currentPage === totalPages}
-                  style={{
-                    padding: '10px 16px',
-                    backgroundColor: currentPage === totalPages ? '#ccc' : '#4CAF50',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '5px',
-                    cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-                    fontWeight: 'bold'
-                  }}
                 >
                   Next →
                 </button>
               </div>
             )}
-            <div className="table-wrapper">
-              <table className="styled-table">
+            <div className="table-wrapper resource-books-table-wrapper">
+              <table className="styled-table resource-books-table">
                 <thead>
                   <tr>
                     <th>Book ID</th>
@@ -930,10 +863,12 @@ const BooksTable = () => {
                       <td>
                         {book.status ? book.status : "Available"}
                       </td>
-                      <td style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
-                        <button onClick={() => startEdit(book)} className="um-btn um-edit" style={{ paddingTop: "10px", paddingBottom: "10px", backgroundColor: '#4CAF50' }}>✏️ Edit</button>
-                        <button onClick={() => viewBookHistory(book)} className="um-btn um-edit" style={{ paddingTop: "10px", paddingBottom: "10px", backgroundColor: '#2196F3' }}>📋 History</button>
-                        <button onClick={() => archiveBook(book._id)} className="um-btn um-edit" style={{ paddingTop: "10px", paddingBottom: "10px", backgroundColor: '#dab43bff' }}>Archive</button>
+                      <td className="resource-book-actions">
+                        <div className="resource-book-action-list">
+                          <button type="button" onClick={() => startEdit(book)} className="resource-book-action resource-book-action-edit">✏️ Edit</button>
+                          <button type="button" onClick={() => viewBookHistory(book)} className="resource-book-action resource-book-action-history">📋 History</button>
+                          <button type="button" onClick={() => archiveBook(book._id)} className="resource-book-action resource-book-action-archive">Archive</button>
+                        </div>
                       </td>
                     </tr>
                   ))}

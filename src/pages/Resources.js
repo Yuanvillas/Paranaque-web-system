@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faBook, faChartBar, faHome } from "@fortawesome/free-solid-svg-icons";
 import "../components/App.css";
+import "../styles/resources.css";
 import logo from "../imgs/liblogo.png";
 
 const BooksTable = lazy(() => import("../components/BooksTable"));
@@ -36,8 +37,8 @@ const Resources = ({ dashboardPath, analyticsPath }) => {
   const SelectedResource = resourceComponents[selectedResource];
 
   return (
-    <div className="dashboard">
-      <aside className="sidebar">
+    <div className="dashboard resources-dashboard">
+      <aside className="sidebar resources-sidebar">
         <div className="logo2">
           <img style={{ width: "50px" }} src={logo} alt="Parañaledge Library" />
         </div>
@@ -58,14 +59,14 @@ const Resources = ({ dashboardPath, analyticsPath }) => {
       </aside>
 
       <main className="main-content">
-        <header className="header">
+        <header className="header resources-header">
           <h1>Resource Management</h1>
-          <button className="btn" onClick={() => navigate(dashboardPath)}>
+          <button className="btn resources-back-button" onClick={() => navigate(dashboardPath)}>
             <FontAwesomeIcon icon={faArrowLeft} /> Back to Dashboard
           </button>
         </header>
-        <div className="content">
-          <div className="resource-submenu" aria-label="Resource categories">
+        <div className="content resources-content">
+          <div className="resource-submenu resources-tabs" role="group" aria-label="Resource categories">
             {resourceOptions.map((option) => (
               <button
                 key={option}
